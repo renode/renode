@@ -16,7 +16,6 @@ using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals.Bus;
 using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Peripherals.Timers;
-using Antmicro.Renode.Utilities;
 using Antmicro.Renode.Utilities.Binding;
 
 using Range = Antmicro.Renode.Core.Range;
@@ -294,11 +293,6 @@ namespace Antmicro.Renode.Peripherals.SystemC
 
         private void InitBinder()
         {
-            if(!Misc.TryCopyToTemporaryFile(simulationFilePath, out var copiedSimulationFilePath))
-            {
-                throw new RecoverableException($"Cannot find library {simulationFilePath}");
-            }
-
             try
             {
                 binder = new NativeBinder(this, simulationFilePath);
