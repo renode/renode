@@ -23,6 +23,9 @@ Setup TAP
     Execute Command                 emulation CreateSwitch "switch"
     Execute Command                 connector Connect host.tap switch
     Execute Command                 connector Connect sysbus.ethernet switch
+    Execute Command                 emulation CreateArpResponder "arp_responder"
+    Execute Command                 connector Connect arp_responder switch
+    Execute Command                 arp_responder AddStaticArpEntry "192.0.2.55" "02:80:e1:a5:cb:90"
     Network Interface Should Have Address  tap0  192.0.2.1
 
 *** Test Cases ***

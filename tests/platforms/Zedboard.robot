@@ -591,6 +591,10 @@ Should Ping Over TAP
     Execute Command                 emulation CreateSwitch "switch"
     Execute Command                 emulation CreateTap "${TAP_INTERFACE}" "tap"
 
+    Execute Command                 emulation CreateArpResponder "arp_responder"
+    Execute Command                 connector Connect arp_responder switch
+    Execute Command                 arp_responder AddStaticArpEntry "192.0.2.2" "00:00:00:00:00:02"
+
     Network Interface Should Have Address  ${TAP_INTERFACE}  ${TAP_INTERFACE_IP}
 
     Execute Command                 connector Connect host.tap switch
