@@ -26,7 +26,7 @@ namespace Antmicro.Renode.Network.ExternalControl
             Instances = new InstanceCollection<IPeripheral>();
         }
 
-        public void RegisterRemoteCallback(int remotePeripheralId, AccessWidth accessWidth, AccessType accessType, IMachine localMachine, IPeripheral localContext = null)
+        public void RegisterRemoteCallback(IBusController busController, int remotePeripheralId, AccessWidth accessWidth, AccessType accessType, IPeripheral localContext = null)
         {
             if(!ValidateRegisterCallbackParameters(accessWidth, accessType, out var parameterError))
             {
@@ -35,7 +35,7 @@ namespace Antmicro.Renode.Network.ExternalControl
 
             lock(remotePeripheralCallbacks)
             {
-                var newCallback = new RemoteCallbackType(remotePeripheralCallbacks.Count, localMachine, localContext);
+                var newCallback = new RemoteCallbackType(remotePeripheralCallbacks.Count, busController, localContext);
                 remotePeripheralCallbacks.Add(newCallback);
                 var response = SendCallbackRegisterRequest(remotePeripheralId, accessWidth, accessType, newCallback.Id);
 
@@ -96,7 +96,7 @@ namespace Antmicro.Renode.Network.ExternalControl
                 registeredCallback = remotePeripheralCallbacks[callbackId];
             }
 
-            var sysbus = registeredCallback.Machine.SystemBus;
+            var sysbus = registeredCallback.BusController;
             var context = registeredCallback.Context;
 
             if(header.AccessType == AccessType.Read)
@@ -466,7 +466,7 @@ namespace Antmicro.Renode.Network.ExternalControl
             }
         }
 
-        private record struct RemoteCallbackType(int Id, IMachine Machine, IPeripheral Context);
+        private record struct RemoteCallbackType(int Id, IBusController BusController, IPeripheral Context);
 
         private readonly List<RemoteCallbackType> remotePeripheralCallbacks = new();
         private const int SizeOfCallbackId = 4;

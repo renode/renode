@@ -108,7 +108,7 @@ public sealed class ExternalControlEndpoint : IDisposable
         GetCommandHandler<CustomCommand>(Command.CustomCommand).RegisterExternalCallback();
     }
 
-    public void RegisterRemoteBusPeripheral(string localMachineName, string remoteMachineName, string remotePeripheralName, SystemBus.AccessWidth accessWidth, SystemBus.AccessType accessType, string? localContextName = null)
+    public void RegisterRemoteBusPeripheral(string localMachineName, string remoteMachineName, string remotePeripheralName, SystemBus.AccessWidth accessWidth, SystemBus.AccessType accessType, string? localContextName = null, string localBusControllerName = Machine.SystemBusName)
     {
         try
         {
@@ -141,7 +141,8 @@ public sealed class ExternalControlEndpoint : IDisposable
             }
             var remotePeripheralId = BitConverter.ToInt32(response.Data);
 
-            command.RegisterRemoteCallback(remotePeripheralId, accessWidth, accessType, machine, localContextPeripheral);
+            var localBusController = machine.GetBusControllerByName(localBusControllerName);
+            command.RegisterRemoteCallback(localBusController, remotePeripheralId, accessWidth, accessType, localContextPeripheral);
         }
         catch(Exception e)
         {

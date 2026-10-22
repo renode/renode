@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2025 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -122,8 +122,7 @@ namespace Antmicro.Renode.RobotFramework
 
         private ICPU GetCPU(IMachine machine, string name = null)
         {
-            var sysbus = machine.SystemBus;
-            var cpus = sysbus.GetCPUs();
+            var cpus = machine.GetPeripheralsOfType<ICPU>();
 
             if(cpus.Count() == 0)
             {

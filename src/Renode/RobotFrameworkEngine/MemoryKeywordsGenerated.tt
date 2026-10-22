@@ -58,6 +58,7 @@
 *
 */
 
+using Antmicro.Renode.Core;
 using Antmicro.Renode.Peripherals.Bus;
 
 #nullable enable
@@ -72,17 +73,17 @@ namespace Antmicro.Renode.RobotFramework
         var (type, name) = entry;
 #>
         [RobotFrameworkKeyword]
-        public void Store<#=name#>(ulong address, <#=type#> value, string? machine = null)
+        public void Store<#=name#>(ulong address, <#=type#> value, string? machine = null, string busControllerName = Machine.SystemBusName)
         {
             var machineObj = GetMachineByNameOrSingle(machine);
-            var sysbus = machineObj.SystemBus;
+            var sysbus = GetBusControllerByName(machineObj, busControllerName);
             sysbus.Write<#=name#>(address, value);
         }
 
         [RobotFrameworkKeyword]
-        public void Store<#=name#>(string symbol, <#=type#> value, long offset = 0, int? index = null, string? machine = null)
+        public void Store<#=name#>(string symbol, <#=type#> value, long offset = 0, int? index = null, string? machine = null, string busControllerName = Machine.SystemBusName)
         {
-            StoreValueAtSymbolAddress(symbol, value, SysbusAccessWidth.<#=name#>, offset, index, machine);
+            StoreValueAtSymbolAddress(busControllerName, symbol, value, SysbusAccessWidth.<#=name#>, offset, index, machine);
         }
 
 <#
@@ -94,17 +95,17 @@ namespace Antmicro.Renode.RobotFramework
         var (type, unsignedType, name) = entry;
 #>
         [RobotFrameworkKeyword]
-        public void Store<#=name#>(ulong address, <#=type#> value, string? machine = null)
+        public void Store<#=name#>(ulong address, <#=type#> value, string? machine = null, string busControllerName = Machine.SystemBusName)
         {
             var machineObj = GetMachineByNameOrSingle(machine);
-            var sysbus = machineObj.SystemBus;
+            var sysbus = GetBusControllerByName(machineObj, busControllerName);
             sysbus.Write<#=name#>(address, (<#=unsignedType#>)value);
         }
 
         [RobotFrameworkKeyword]
-        public void Store<#=name#>(string symbol, <#=type#> value, long offset = 0, int? index = null, string? machine = null, string? context = null)
+        public void Store<#=name#>(string symbol, <#=type#> value, long offset = 0, int? index = null, string? machine = null, string? context = null, string busControllerName = Machine.SystemBusName)
         {
-            StoreValueAtSymbolAddress(symbol, (<#=unsignedType#>)value, SysbusAccessWidth.<#=name#>, offset, index, machine, context);
+            StoreValueAtSymbolAddress(busControllerName, symbol, (<#=unsignedType#>)value, SysbusAccessWidth.<#=name#>, offset, index, machine, context);
         }
 
 <#
@@ -116,35 +117,35 @@ namespace Antmicro.Renode.RobotFramework
         var (suffix, enumValue) = compType;
 #>
         [RobotFrameworkKeyword]
-        public void MemoryShould<#=suffix#>(ulong address, ulong value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, float? timeout = null, string? machine = null, bool pauseEmulation = false)
+        public void MemoryShould<#=suffix#>(ulong address, ulong value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, float? timeout = null, string? machine = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
-            MemoryShouldBe(address, value, width, signed, timeout, machine, pauseEmulation, ComparisonType.<#=enumValue#>);
+            MemoryShouldBe(address, value, width, signed, timeout, machine, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
         [RobotFrameworkKeyword]
-        public void MemoryShould<#=suffix#>(ulong address, long value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, float? timeout = null, string? machine = null, bool pauseEmulation = false)
+        public void MemoryShould<#=suffix#>(ulong address, long value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, float? timeout = null, string? machine = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
             if(value <= 0 && !signed)
             {
                 throw new KeywordException($"Negative value was given to {nameof(MemoryShould<#=suffix#>)} without setting `signed=true`");
             }
-            MemoryShouldBe(address, (ulong)value, width, signed, timeout, machine, pauseEmulation, ComparisonType.<#=enumValue#>);
+            MemoryShouldBe(address, (ulong)value, width, signed, timeout, machine, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
         [RobotFrameworkKeyword]
-        public void AllSymbolsShouldIndependently<#=suffix#>(string name, ulong value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, bool pauseEmulation = false)
+        public void AllSymbolsShouldIndependently<#=suffix#>(string name, ulong value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
-            AllSymbolsShouldIndependentlyBe(name, value, width, signed, offset, timeout, machine, context, pauseEmulation, ComparisonType.<#=enumValue#>);
+            AllSymbolsShouldIndependentlyBe(name, value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
         [RobotFrameworkKeyword]
-        public void AllSymbolsShouldIndependently<#=suffix#>(string name, long value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, bool pauseEmulation = false)
+        public void AllSymbolsShouldIndependently<#=suffix#>(string name, long value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
             if(value <= 0 && !signed)
             {
                 throw new KeywordException($"Negative value was given to {nameof(AllSymbolsShouldIndependently<#=suffix#>)} without setting `signed=true`");
             }
-            AllSymbolsShouldIndependentlyBe(name, (ulong)value, width, signed, offset, timeout, machine, context, pauseEmulation, ComparisonType.<#=enumValue#>);
+            AllSymbolsShouldIndependentlyBe(name, (ulong)value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
 <#
@@ -156,19 +157,19 @@ namespace Antmicro.Renode.RobotFramework
             var (suffix, enumValue) = compType;
 #>
         [RobotFrameworkKeyword]
-        public void <#=prefix#>Should<#=suffix#>(string name, ulong value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, bool pauseEmulation = false)
+        public void <#=prefix#>Should<#=suffix#>(string name, ulong value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
-            <#=prefix#>ShouldBe(name, value, width, signed, offset, timeout, machine, context, pauseEmulation, ComparisonType.<#=enumValue#>);
+            <#=prefix#>ShouldBe(name, value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
         [RobotFrameworkKeyword]
-        public void <#=prefix#>Should<#=suffix#>(string name, long value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, bool pauseEmulation = false)
+        public void <#=prefix#>Should<#=suffix#>(string name, long value, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
             if(value <= 0 && !signed)
             {
                 throw new KeywordException($"Negative value was given to {nameof(<#=prefix#>Should<#=suffix#>)} without setting `signed=true`");
             }
-            <#=prefix#>ShouldBe(name, (ulong)value, width, signed, offset, timeout, machine, context, pauseEmulation, ComparisonType.<#=enumValue#>);
+            <#=prefix#>ShouldBe(name, (ulong)value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
 <#
@@ -181,15 +182,15 @@ namespace Antmicro.Renode.RobotFramework
         var (suffix, enumValue) = value;
 #>
         [RobotFrameworkKeyword]
-        public void MemoryShould<#=suffix#>(ulong address, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, float? timeout = null, string? machine = null, bool pauseEmulation = false)
+        public void MemoryShould<#=suffix#>(ulong address, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, float? timeout = null, string? machine = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
-            MemoryShouldBe(address, 0, width, signed, timeout, machine, pauseEmulation, ComparisonType.<#=enumValue#>);
+            MemoryShouldBe(address, 0, width, signed, timeout, machine, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
         [RobotFrameworkKeyword]
-        public void AllSymbolsShouldIndependently<#=suffix#>(string name, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, bool pauseEmulation = false)
+        public void AllSymbolsShouldIndependently<#=suffix#>(string name, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
-            AllSymbolsShouldIndependentlyBe(name, 0, width, signed, offset, timeout, machine, context, pauseEmulation, ComparisonType.<#=enumValue#>);
+            AllSymbolsShouldIndependentlyBe(name, 0, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
 <#
@@ -197,33 +198,33 @@ namespace Antmicro.Renode.RobotFramework
         {
 #>
         [RobotFrameworkKeyword]
-        public void <#=prefix#>Should<#=suffix#>(string name, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, bool pauseEmulation = false)
+        public void <#=prefix#>Should<#=suffix#>(string name, SysbusAccessWidth width = SysbusAccessWidth.DoubleWord, bool signed = false, long offset = 0, float? timeout = null, string? machine = null, string? context = null, string busControllerName = Machine.SystemBusName, bool pauseEmulation = false)
         {
-            <#=prefix#>ShouldBe(name, 0, width, signed, offset, timeout, machine, context, pauseEmulation, ComparisonType.<#=enumValue#>);
+            <#=prefix#>ShouldBe(name, 0, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, ComparisonType.<#=enumValue#>);
         }
 
 <#
         }
     }
 #>
-        private void SymbolShouldBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, bool pauseEmulation, ComparisonType compType)
+        private void SymbolShouldBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, string busControllerName, bool pauseEmulation, ComparisonType compType)
         {
-            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, pauseEmulation, compType, SymbolLookupMode.Single);
+            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, compType, SymbolLookupMode.Single);
         }
 
-        private void AllSymbolsShouldBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, bool pauseEmulation, ComparisonType compType)
+        private void AllSymbolsShouldBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, string busControllerName, bool pauseEmulation, ComparisonType compType)
         {
-            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, pauseEmulation, compType, SymbolLookupMode.All);
+            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, compType, SymbolLookupMode.All);
         }
 
-        private void AnySymbolShouldBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, bool pauseEmulation, ComparisonType compType)
+        private void AnySymbolShouldBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, string busControllerName, bool pauseEmulation, ComparisonType compType)
         {
-            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, pauseEmulation, compType, SymbolLookupMode.Any);
+            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, compType, SymbolLookupMode.Any);
         }
 
-        private void AllSymbolsShouldIndependentlyBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, bool pauseEmulation, ComparisonType compType)
+        private void AllSymbolsShouldIndependentlyBe(string name, ulong value, SysbusAccessWidth width, bool signed, long offset, float? timeout, string? machine, string? context, string busControllerName, bool pauseEmulation, ComparisonType compType)
         {
-            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, pauseEmulation, compType, SymbolLookupMode.AllIndependently);
+            SymbolsShouldBe(name, value, width, signed, offset, timeout, machine, context, busControllerName, pauseEmulation, compType, SymbolLookupMode.AllIndependently);
         }
     }
 }

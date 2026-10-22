@@ -12,6 +12,7 @@ using System.Threading;
 
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Debugging;
+using Antmicro.Renode.Exceptions;
 using Antmicro.Renode.Peripherals.Bus;
 using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Utilities;
@@ -32,8 +33,7 @@ namespace Antmicro.Renode.RobotFramework
         public void StoreAssembledCode(ulong address, string assembly, string? triple = null, bool alternateDialect = false, string? machine = null, int? cpu = null)
         {
             var machineObj = GetMachineByNameOrSingle(machine);
-            var sysbus = machineObj.SystemBus;
-            var cpus = sysbus.GetCPUs();
+            var cpus = machineObj.GetPeripheralsOfType<ICPU>();
             if(cpus.Count() == 0)
             {
                 throw new KeywordException($"{machine ?? "This machine"} has no CPUs.");
@@ -57,10 +57,11 @@ namespace Antmicro.Renode.RobotFramework
 
         [RobotFrameworkKeyword]
         public void AddSymbol(string name, ulong start, ulong size = (ulong)SysbusAccessWidth.DoubleWord, SymbolType type = SymbolType.NotSpecified,
-                              SymbolBinding binding = SymbolBinding.Global, bool isThumb = false, string? machine = null, string? context = null)
+                              SymbolBinding binding = SymbolBinding.Global, bool isThumb = false, string? machine = null, string? context = null,
+                              string busControllerName = Machine.SystemBusName)
         {
             var machineObj = GetMachineByNameOrSingle(machine);
-            var sysbus = machineObj.SystemBus;
+            var sysbus = GetBusControllerByName(machineObj, busControllerName);
             GetLookup(machineObj, sysbus, context).InsertSymbol(name, start, size, type, binding, isThumb);
         }
 
@@ -231,10 +232,22 @@ namespace Antmicro.Renode.RobotFramework
             return (onSame, onNotSame);
         }
 
-        private void MemoryShouldBe(ulong address, ulong value, SysbusAccessWidth accessWidth, bool signed, float? timeout, string? machine, bool pauseEmulation, ComparisonType compType)
+        private static IBusController GetBusControllerByName(IMachine machine, string name)
+        {
+            try
+            {
+                return machine.GetBusControllerByName(name);
+            }
+            catch(RecoverableException e)
+            {
+                throw new KeywordException(e.Message);
+            }
+        }
+
+        private void MemoryShouldBe(ulong address, ulong value, SysbusAccessWidth accessWidth, bool signed, float? timeout, string? machine, string busControllerName, bool pauseEmulation, ComparisonType compType)
         {
             var machineObj = GetMachineByNameOrSingle(machine);
-            var sysbus = machineObj.SystemBus;
+            var sysbus = GetBusControllerByName(machineObj, busControllerName);
 
             if(timeout.HasValue)
             {
@@ -249,10 +262,10 @@ namespace Antmicro.Renode.RobotFramework
             }
         }
 
-        private void SymbolsShouldBe(string name, ulong value, SysbusAccessWidth accessWidth, bool signed, long offset, float? timeout, string? machine, string? context, bool pauseEmulation, ComparisonType compType, SymbolLookupMode lookupMode)
+        private void SymbolsShouldBe(string name, ulong value, SysbusAccessWidth accessWidth, bool signed, long offset, float? timeout, string? machine, string? context, string busControllerName, bool pauseEmulation, ComparisonType compType, SymbolLookupMode lookupMode)
         {
             var machineObj = GetMachineByNameOrSingle(machine);
-            var sysbus = machineObj.SystemBus;
+            var sysbus = GetBusControllerByName(machineObj, busControllerName);
             var lookup = GetLookup(machineObj, sysbus, context);
             var symbols = lookup.GetSymbolsByName(name);
             CheckSymbolsOrReportError(symbols, name, lookupMode);
@@ -569,10 +582,10 @@ namespace Antmicro.Renode.RobotFramework
             }
         }
 
-        private void StoreValueAtSymbolAddress(string name, ulong value, SysbusAccessWidth accessWidth, long offset = 0, int? index = null, string? machine = null, string? context = null)
+        private void StoreValueAtSymbolAddress(string busControllerName, string name, ulong value, SysbusAccessWidth accessWidth, long offset = 0, int? index = null, string? machine = null, string? context = null)
         {
             var machineObj = GetMachineByNameOrSingle(machine);
-            var sysbus = machineObj.SystemBus;
+            var sysbus = GetBusControllerByName(machineObj, busControllerName);
             var symbol = GetSymbol(name, index, machineObj, sysbus, context);
             var address = GetEffectiveAddress(symbol.Start.RawValue, accessWidth, offset);
             WriteAddress(sysbus, address, value, accessWidth);

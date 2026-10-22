@@ -62,8 +62,8 @@ namespace Antmicro.Renode.Network
 
         public void AttachCustomCommandCallbackToMonitor() => Endpoint.AttachCustomCommandCallbackToMonitor();
 
-        public void RegisterRemoteBusPeripheral(string localMachineName, string remoteMachineName, string remotePeripheralName, SystemBus.AccessWidth accessWidth, SystemBus.AccessType accessType, string localContextName = null) =>
-            Endpoint.RegisterRemoteBusPeripheral(localMachineName, remoteMachineName, remotePeripheralName, accessWidth, accessType, localContextName);
+        public void RegisterRemoteBusPeripheral(string localMachineName, string remoteMachineName, string remotePeripheralName, SystemBus.AccessWidth accessWidth, SystemBus.AccessType accessType, string localContextName = null, string localBusControllerName = Machine.SystemBusName) =>
+            Endpoint.RegisterRemoteBusPeripheral(localMachineName, remoteMachineName, remotePeripheralName, accessWidth, accessType, localContextName, localBusControllerName);
 
         public void Dispose()
         {
