@@ -1067,18 +1067,26 @@ namespace Antmicro.Renode.PlatformDescription
             return true;
         }
 
-        private IReadOnlyDictionary<string, int> GetStateBits(string initiator)
+        private Func<string, IReadOnlyDictionary<string, int>> CreateStateBitsGetter(object register)
         {
-            if(!string.IsNullOrEmpty(initiator))
+            IReadOnlyDictionary<string, int> GetStateBits(string initiator)
             {
-                if(!variableStore.TryGetVariableInLocalScope(initiator, out var variable))
+                if(!string.IsNullOrEmpty(initiator))
                 {
-                    throw new RecoverableException($"Invalid initiator: {initiator}");
+                    if(!variableStore.TryGetVariableInLocalScope(initiator, out var variable))
+                    {
+                        throw new RecoverableException($"Invalid initiator: {initiator}");
+                    }
+                    return (variable.Value as IPeripheralWithTransactionState)?.StateBits;
                 }
-                return (variable.Value as IPeripheralWithTransactionState)?.StateBits;
-            }
 
-            return machine.SystemBus.GetCommonStateBits();
+                if(register is IBusController busController)
+                {
+                    return busController.GetCommonStateBits();
+                }
+                throw new RecoverableException($"No initiator given and peripheral's parent isn't a bus: {register}");
+            }
+            return GetStateBits;
         }
 
         private bool TryRegisterFromEntry(Entry entry)
@@ -1132,7 +1140,7 @@ namespace Antmicro.Renode.PlatformDescription
                         {
                             // Split it into simple registration points (one condition per) for each initiator
                             var condition = AccessConditionParser.ParseCondition(cr.Condition);
-                            var conditionPerInitiator = AccessConditionParser.EvaluateWithStateBits(condition, GetStateBits);
+                            var conditionPerInitiator = AccessConditionParser.EvaluateWithStateBits(condition, CreateStateBitsGetter(register));
                             foreach(var initiatorName in conditionPerInitiator.Keys)
                             {
                                 IPeripheral initiator = null;
