@@ -6,13 +6,16 @@
 //
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Exceptions;
 using Antmicro.Renode.Logging;
+using Antmicro.Renode.Peripherals;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Peripherals.CFU;
 using Antmicro.Renode.Peripherals.CoSimulated;
 using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Peripherals.Timers;
@@ -367,8 +370,8 @@ namespace Antmicro.Renode.Plugins.CoSimulationPlugin.Connection
 
         private void HandleReceivedMessage(ProtocolMessage message)
         {
-            ICoSimulationConnectible peripheral = null;
-            if(message.PeripheralIndex != ProtocolMessage.NoPeripheralIndex && !cosimIdxToPeripheral.TryGetValue(message.PeripheralIndex, out peripheral))
+            ICoSimulationConnectible connectible = null;
+            if(message.PeripheralIndex != ProtocolMessage.NoPeripheralIndex && !cosimIdxToPeripheral.TryGetValue(message.PeripheralIndex, out connectible))
             {
                 this.Log(LogLevel.Error, "Received co-simulation message {} to a peripheral with index {}, not registered in Renode. Make sure \"cosimToRenodeIndex\" property is provided in platform definition. Message will be ignored.", message.ActionId, message.PeripheralIndex);
                 return;
@@ -385,21 +388,64 @@ namespace Antmicro.Renode.Plugins.CoSimulationPlugin.Connection
                 }
             }
 
-            var systemBus = machine.SystemBus;
-            var busPeripheral = peripheral as IBusPeripheral;
-            if(busPeripheral != null)
-            {
-                systemBus = machine.GetSystemBus(busPeripheral);
-            }
-
+            // Actions that don't require system bus are handled first because bus lookup logic can fail.
             switch(message.ActionId)
             {
             case ActionType.InvalidAction:
                 this.Log(LogLevel.Warning, "Invalid action received");
-                break;
+                return;
             case ActionType.Interrupt:
                 HandleGPIO(message);
+                return;
+            case ActionType.TickClock:
+                _ = allTicksProcessedARE.Set();
+                return;
+            case ActionType.Error:
+                AbortAndLogError("Fatal error message received from a co-simulation");
+                return;
+            case ActionType.GetByte:
+            case ActionType.GetWord:
+            case ActionType.GetDoubleWord:
+            case ActionType.GetQuadWord:
+            case ActionType.PushByte:
+            case ActionType.PushWord:
+            case ActionType.PushDoubleWord:
+            case ActionType.PushQuadWord:
+                // All handled below after finding bus controller.
                 break;
+            default:
+                this.WarningLog(
+                    $"Unhandled message: ActionId = {message.ActionId}; Address: 0x{message.Address:X}; Data: 0x{message.Data:X}"
+                );
+                return;
+            }
+
+            IBusController systemBus;
+            // `ICFU` is processed first because it's also an `IPeripheral` but it's registered at `BaseRiscV`
+            // instead of a system bus so the bus of its `ConnectedCpu` should be used in this case.
+            if(connectible is ICFU cfu)
+            {
+                systemBus = cfu.ConnectedCpu.Bus;
+            }
+            else if(!(connectible is IPeripheral peripheral && machine.TryGetBusController(peripheral, out systemBus)))
+            {
+                if(machine.GetPeripheralsOfType<IBusController>() is var busControllers && busControllers.Count() == 1)
+                {
+                    systemBus = busControllers.Single();
+                }
+                else
+                {
+                    var busControllerNames = Utilities.Misc.PrettyPrintCollection(busControllers, bc => bc.GetName());
+                    this.ErrorLog(
+                        $"Received {message.ActionId} message but bus controller of '{connectible}' can't be established " +
+                        $"and there are multiple bus controllers available: {busControllerNames}, message ignored"
+                    );
+                    return;
+                }
+            }
+
+            switch(message.ActionId)
+            {
             case ActionType.PushByte:
                 this.Log(LogLevel.Noisy, "Writing byte: 0x{0:X} to address: 0x{1:X}", message.Data, message.Address);
                 systemBus.WriteByte(message.Address, (byte)message.Data);
@@ -436,16 +482,9 @@ namespace Antmicro.Renode.Plugins.CoSimulationPlugin.Connection
                 this.Log(LogLevel.Noisy, "Requested quad word from address: 0x{0:X}", message.Address);
                 Respond(ActionType.WriteToBus, 0, systemBus.ReadQuadWord(message.Address), message.PeripheralIndex);
                 break;
-            case ActionType.TickClock:
-                allTicksProcessedARE.Set();
-                break;
-            case ActionType.Error:
-                AbortAndLogError("Fatal error message received from a co-simulation");
-                break;
             default:
-                this.Log(LogLevel.Warning, "Unhandled message: ActionId = {0}; Address: 0x{1:X}; Data: 0x{2:X}!",
-                    message.ActionId, message.Address, message.Data);
-                break;
+                // All other types should be handled already.
+                throw new UnreachableException();
             }
         }
 
