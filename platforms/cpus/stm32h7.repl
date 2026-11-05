@@ -771,6 +771,8 @@ usb1: USB.DesignWare_USB_OTG @ sysbus 0x40040000
 usb2: USB.DesignWare_USB_OTG @ sysbus 0x40080000
     IRQ -> nvic@101
 
+dbgmcu: Miscellaneous.STM32H7_DBGMCU @ sysbus 0x5C001000
+
 sysbus:
     init:
         Tag <0x58027000, 0x580273FF> "RAMECC3"
