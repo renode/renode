@@ -449,3 +449,23 @@ def pack_npu_words(values, element_bytes: int = 1):
 
     data = pack(values)
     return [int.from_bytes(data[i:i + 4], "little") for i in range(0, len(data), 4)]
+
+
+@keyword
+def pack_scale_records(records, accumulator_bits: int = 32):
+    """Pack (bias, scale, shift) tuples into U85 scale and bias stream words.
+
+    Each record is 80 bits, LSB first (TRM 3.7.3): bias (accumulator_bits), scale
+    (63 - accumulator_bits), one reserved bit, a 6-bit shift and 10 reserved bits.
+    The final word is zero-padded.
+    """
+    if accumulator_bits not in (32, 48):
+        raise ValueError("Accumulator must be 32 or 48 bits")
+    data = b""
+    for bias, scale, shift in records:
+        value = ((bias & ((1 << accumulator_bits) - 1))
+                 | ((scale & ((1 << (63 - accumulator_bits)) - 1)) << accumulator_bits)
+                 | ((shift & 0x3F) << 64))
+        data += value.to_bytes(10, "little")
+    data += bytes(-len(data) % 4)
+    return [int.from_bytes(data[i:i + 4], "little") for i in range(0, len(data), 4)]
