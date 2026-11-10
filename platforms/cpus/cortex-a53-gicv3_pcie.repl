@@ -1,21 +1,58 @@
 using "./cortex-a53-gicv3.repl"
 
+rootComplex: PCI.PCIeRootComplex @ sysbus
+
 pcieHost: PCI.DesignWare_PCIe @ {
+    rootComplex new PCI.PCIAddress { device: 0 };
     sysbus new Bus.BusMultiRegistration { address: 0x10000000; size: 0x100000; region: "dbi" };
     sysbus new Bus.BusMultiRegistration { address: 0x11000000; size: 0x200000; region: "iatu" };
     sysbus new Bus.BusMultiRegistration { address: 0x12000000; size: 0x200000; region: "devices" }; // For Linux it's the "config" region in DTS
     sysbus new Bus.BusMultiRegistration { address: 0x13000000; size: 0x200000; region: "devices" }; // For non-prefetchable 64 bit devices (in DTS "ranges")
-    sysbus new Bus.BusMultiRegistration { address: 0x14000000; size: 0x200000; region: "devices" }; // For prefetchable 64 bit devices (in DTS "ranges")
+    sysbus new Bus.BusMultiRegistration { address: 0x14000000; size: 0x800000; region: "devices" }; // For prefetchable 64 bit devices (in DTS "ranges")
 }
     // Type is presumably defined by an SoC designer
     Type: 0x11111000
+    rootComplex: rootComplex
 
-pcieMem1: PCI.PCIeMemory @ pcieHost 1
+pcieSwitch0: PCI.PCIeSwitch @ pcieHost new PCI.PCIAddress { device: 0 }
+    numberOfEgressPorts: 2
+
+pcieSwitch1: PCI.PCIeSwitch @ pcieSwitch0 new PCI.PCIAddress { device: 0 }
+    numberOfEgressPorts: 4
+
+pcieMem1: PCI.PCIeMemory @ pcieSwitch0 new PCI.PCIAddress { device: 1 }
     size: 0x200
     parent: pcieHost
     // Vendor/Device Id need to be nonzero for the device to be discovered by the kernel
-    VendorId: 0xAAAA
-    DeviceId: 0xCCCC
+    DeviceId: 0xCCC1
+    BaseClassCode: PCIBaseClass.Storage
+    SubClassCode: PCISubClass.StorageOther
+
+pcieMem2: PCI.PCIeMemory @ pcieSwitch1 new PCI.PCIAddress { device: 0 }
+    size: 0x200
+    parent: pcieHost
+    DeviceId: 0xCCC2
+    BaseClassCode: PCIBaseClass.Storage
+    SubClassCode: PCISubClass.StorageOther
+
+pcieMem3: PCI.PCIeMemory @ pcieSwitch1 new PCI.PCIAddress { device: 1 }
+    size: 0x200
+    parent: pcieHost
+    DeviceId: 0xCCC3
+    BaseClassCode: PCIBaseClass.Storage
+    SubClassCode: PCISubClass.StorageOther
+
+pcieMem4: PCI.PCIeMemory @ pcieSwitch1 new PCI.PCIAddress { device: 2 }
+    size: 0x200
+    parent: pcieHost
+    DeviceId: 0xCCC4
+    BaseClassCode: PCIBaseClass.Storage
+    SubClassCode: PCISubClass.StorageOther
+
+pcieMem5: PCI.PCIeMemory @ pcieSwitch1 new PCI.PCIAddress { device: 3 }
+    size: 0x200
+    parent: pcieHost
+    DeviceId: 0xCCC5
     BaseClassCode: PCIBaseClass.Storage
     SubClassCode: PCISubClass.StorageOther
 

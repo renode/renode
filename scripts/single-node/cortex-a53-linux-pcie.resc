@@ -1,7 +1,7 @@
 :name: Cortex-A53
 :description: This script runs Linux (with Coreboot and ATF) on a 64-bit ARM Cortex-A53 with Synopsys PCIe controller driver
 
-$bin?=@https://dl.antmicro.com/projects/renode/designware-pcie-aarch64--coreboot.rom-s_67108864-ab70f03063428242b6bfdc9af5a486042fc3f410
+$bin?=@https://dl.antmicro.com/projects/renode/designware-pcie-aarch64--coreboot.rom-s_67108864-9d17a21b376ad3d0445972eed307548482a7525f
 $name?="ARM Cortex-A53 with PCIe"
 
 using sysbus
@@ -23,6 +23,6 @@ macro reset
     sysbus LoadSymbolsFrom @https://dl.antmicro.com/projects/renode/designware-pcie-aarch64--coreboot-romstage.elf-s_65000-4e6b3bf011d1310caceeb4fef0f8bfba8cc24e02
     sysbus LoadSymbolsFrom @https://dl.antmicro.com/projects/renode/designware-pcie-aarch64--coreboot-ramstage.elf-s_193800-5f85fce4ed3467b750e8f7b8c201f68f7d8a457c
     sysbus LoadSymbolsFrom @https://dl.antmicro.com/projects/renode/designware-pcie-aarch64--bl31.elf-s_172568-89ee499d8c285d49323bc886d0a14bcc94844de0
-    sysbus LoadSymbolsFrom @https://dl.antmicro.com/projects/renode/designware-pcie-aarch64--vmlinux-s_201249328-0dd0c0a8fe98a58b31bdbd327b611d181ab2ebe1
+    sysbus LoadSymbolsFrom @https://dl.antmicro.com/projects/renode/designware-pcie-aarch64--vmlinux-s_201249328-64622aebc4513e806d06b810fdfb446180fb4840
 """
 runMacro $reset

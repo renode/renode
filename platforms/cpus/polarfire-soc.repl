@@ -241,18 +241,24 @@ ddr2: Memory.MappedMemory @ {
 mem_bootloader: Memory.MappedMemory @ sysbus 0x0
     size: 0x100000
 
-pcie0: PCI.MPFS_PCIe @ sysbus 0x53004000
+pcie0: PCI.MPFS_PCIe @ {
+        sysbus 0x53004000;
+        pcieRC0 new PCI.PCIAddress { device: 0 };
+    }
+    rootComplex: pcieRC0
 
 pcie1: PCI.MPFS_PCIe @ {
         sysbus 0x53008000;
-        sysbus new Bus.BusMultiRegistration { address: 0x60000000; size: 0x20000000; region: "ecam" }
+        sysbus new Bus.BusMultiRegistration { address: 0x60000000; size: 0x20000000; region: "ecam" };
+        pcieRC1 new PCI.PCIAddress { device: 0 };
     }
+    rootComplex: pcieRC1
 
-pcieRC0: PCI.PCIeRootComplex @ pcie0 0
+pcieRC0: PCI.PCIeRootComplex @ sysbus
 
-pcieRC1: PCI.PCIeRootComplex @ pcie1 0
+pcieRC1: PCI.PCIeRootComplex @ sysbus
 
-pcieMem: PCI.PCIeMemory  @ pcie1 1
+pcieMem: PCI.PCIeMemory @ pcie1 new PCI.PCIAddress { device: 0 }
     size: 0x20000
     parent: pcie1
 
