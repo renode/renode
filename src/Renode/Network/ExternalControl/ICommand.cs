@@ -29,6 +29,7 @@ namespace Antmicro.Renode.Network.ExternalControl
         CustomCommand,
         Emulation,
         CPU,
+        Machine,
     }
 
     public interface ICommand

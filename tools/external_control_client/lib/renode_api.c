@@ -396,6 +396,17 @@ renode_error_t *renode_get_machine(renode_t *renode, const char *name, renode_ma
     return NO_ERROR;
 }
 
+typedef enum {
+    MACHINE_RESET = 0,
+} machine_operation_t;
+
+renode_error_t *renode_reset_machine(renode_machine_t *machine)
+{
+    uint8_t operation = MACHINE_RESET;
+    return renode_connection_send_request(machine->renode->conn, generic_response_handler, NULL, REQUEST_HEADER(MACHINE),
+                                          { &machine->md, sizeof(machine->md) }, { &operation, sizeof(operation) });
+}
+
 static const char *time_unit_to_string(renode_time_unit_t unit)
 {
     switch(unit) {
@@ -1180,6 +1191,7 @@ static renode_error_t *generic_response_handler(renode_connection_t *conn, const
         case CAN_BUS:
         case CUSTOM_COMMAND_CALLBACK:
         case EMULATION:
+        case MACHINE:
             return NO_ERROR;  //  These commands don't return any data, we only care about a successful status
         case CPU:
             return cpu_handler(conn, data, data_size, ud);

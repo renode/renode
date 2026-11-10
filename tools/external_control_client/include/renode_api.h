@@ -243,6 +243,21 @@ renode_error_t *renode_run_monitor_command(renode_t *renode, const char *command
 renode_error_t *renode_get_machine(renode_t *renode, const char *name, renode_machine_t **machine);
 
 /**
+ * @brief The function resetting the machine.
+ *
+ * The reset happens at the machine's next synchronization point. A paused machine reaches it only when the
+ * emulation runs again, at the end of the run's first quantum, or at the end of the run if it is shorter. Until
+ * then, the guest keeps running, for up to one quantum (100 microseconds by default, see renode_set_quantum()).
+ *
+ * @note A reset doesn't change the contents of memory. Renode runs the machine's `reset` macro, if one is set,
+ * to load the software again.
+ *
+ * @param[in] machine - the machine handle
+ * @return A pointer to the error structure if an error occurred, otherwise NULL.
+ */
+renode_error_t *renode_reset_machine(renode_machine_t *machine);
+
+/**
  * @brief The function deallocating an error structure's memory.
  *
  * The function should be run every time any of the functions return a valid error structure pointer.
