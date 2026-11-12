@@ -5,7 +5,7 @@ $name?="STM32H7 Renode Reference Platform"
 mach create $name
 machine LoadPlatformDescription @platforms/boards/stm32h7_renode_reference_platform.repl
 
-$bin?=@https://dl.antmicro.com/projects/renode/zephyr_rrp-demo.elf-s_8344888-c5f12b2aac7af72f7430894558749a984eb7d94e
+$bin?=@https://dl.antmicro.com/projects/renode/zephyr_rrp-demo.elf-s_8399988-8cf0d8d176c7ebadef7f130b7425766d3864b253
 
 showAnalyzer sysbus.usart2
 
