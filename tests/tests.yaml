@@ -326,6 +326,7 @@
 - tests/platforms/SiLabs/openthread.robot
 - tests/platforms/SiLabs/railtest.robot
 - tests/platforms/SiLabs/zigbee.robot
+- tests/unit-tests/library-state-sharing.robot
 
 - signal_handling:
   - tests/unit-tests/signal_handling.robot
