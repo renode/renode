@@ -15,7 +15,6 @@ using Antmicro.Renode.Peripherals.CFU;
 using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Plugins.CoSimulationPlugin.Connection;
 using Antmicro.Renode.Utilities;
-using Antmicro.Renode.Utilities.Binding;
 
 namespace Antmicro.Renode.Peripherals.CoSimulated
 {
@@ -48,7 +47,6 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
         public void Dispose()
         {
             connection.Dispose();
-            executeBinder?.Dispose();
             Marshal.FreeHGlobal(errorPointer);
         }
 
@@ -60,7 +58,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
                 AssureIsConnected();
                 AssureNoConflictingCFUs(value);
                 connection.SimulationFilePath = value;
-                InitNativeBinding(value);
+                errorPointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(int)));
             }
         }
 
@@ -183,26 +181,6 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
             }
         }
 
-        private void InitNativeBinding(string simulationFilePath)
-        {
-            try
-            {
-                errorPointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(int)));
-                executeBinder = new NativeBinder(this, simulationFilePath);
-            }
-            catch(Exception e)
-            {
-                LogAndThrowRE(e.Message);
-            }
-        }
-
-        // This function is not used here but it is required to properly bind with libVtop.so
-        // so it is left empty on purpose.
-        [Export]
-        private void HandleSenderMessage(IntPtr _)
-        {
-        }
-
         private void LogAndThrowRE(string info)
         {
             this.Log(LogLevel.Error, info);
@@ -247,7 +225,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
             UInt32 functionID = (funct7 << 3) + funct3;
 
             UInt64 result = 0UL;
-            result = execute(functionID, rs1Value, rs2Value, errorPointer);
+            result = connection.CFUExecute(functionID, rs1Value, rs2Value, errorPointer);
 
             var status = (CfuStatus)Marshal.ReadInt32(errorPointer);
 
@@ -276,14 +254,8 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
             }
         }
 
-        private NativeBinder executeBinder;
         private BaseRiscV connectedCpu;
         private IntPtr errorPointer;
-
-#pragma warning disable 649
-        [Import(UseExceptionWrapper = false)]
-        private readonly Func<uint, uint, uint, IntPtr, ulong> execute;
-#pragma warning restore 649
 
         private enum CfuStatus
         {

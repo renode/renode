@@ -193,6 +193,16 @@ namespace Antmicro.Renode.Plugins.CoSimulationPlugin.Connection
             cosimIdxToPeripheral.Remove(peripheral.CosimToRenodeIndex);
         }
 
+        public ulong CFUExecute(uint functionID, uint rs1Value, uint rs2Value, IntPtr errorPointer)
+        {
+            if(cosimConnection is LibraryConnection libraryConnection)
+            {
+                return libraryConnection.CFUExecute(functionID, rs1Value, rs2Value, errorPointer);
+            }
+            this.ErrorLog("Attempted to invoke unsupported socket connection {0}", nameof(CFUExecute));
+            return 0;
+        }
+
         public void DisconnectAll()
         {
             /* After this operation then only way to use this peripheral is to connect again.

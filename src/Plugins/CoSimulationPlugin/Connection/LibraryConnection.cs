@@ -142,6 +142,16 @@ namespace Antmicro.Renode.Plugins.CoSimulationPlugin.Connection
             }
         }
 
+        public ulong CFUExecute(uint functionID, uint rs1Value, uint rs2Value, IntPtr errorPointer)
+        {
+            if(cfuExecute != null)
+            {
+                return cfuExecute(functionID, rs1Value, rs2Value, errorPointer);
+            }
+            this.ErrorLog("Attempted to call unbinded {0}", nameof(CFUExecute));
+            return 0;
+        }
+
         public bool IsConnected { get; private set; }
 
         public string Context
@@ -239,6 +249,8 @@ namespace Antmicro.Renode.Plugins.CoSimulationPlugin.Connection
         private readonly Action<IntPtr> initializeContext;
         [Import(UseExceptionWrapper = false)]
         private readonly Action initializeNative;
+        [Import(Name = "execute", UseExceptionWrapper = false, Optional = true)]
+        private readonly Func<uint, uint, uint, IntPtr, ulong> cfuExecute;
         private readonly IEmulationElement parentElement;
         private readonly Action<ProtocolMessage> receivedHandler;
 
