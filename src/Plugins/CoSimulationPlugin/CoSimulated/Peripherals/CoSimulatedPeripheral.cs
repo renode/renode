@@ -66,11 +66,6 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
             connection.Connect();
         }
 
-        public void SetAbsoluteAddress(ulong address)
-        {
-            absoluteAddress = address;
-        }
-
         public void Reset()
         {
             connection?.Reset();
@@ -103,7 +98,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public byte ReadByte(long offset)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(!VerifyLength(8, offset))
             {
                 return 0;
@@ -113,7 +108,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public ushort ReadWord(long offset)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(!VerifyLength(16, offset))
             {
                 return 0;
@@ -123,7 +118,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public uint ReadDoubleWord(long offset)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(!VerifyLength(32, offset))
             {
                 return 0;
@@ -133,7 +128,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public ulong ReadQuadWord(long offset)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(!VerifyLength(64, offset))
             {
                 return 0;
@@ -143,7 +138,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public void WriteByte(long offset, byte value)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(VerifyLength(8, offset, value))
             {
                 connection.Write(this, ActionType.WriteToBusByte, offset, value);
@@ -152,7 +147,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public void WriteWord(long offset, ushort value)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(VerifyLength(16, offset, value))
             {
                 connection.Write(this, ActionType.WriteToBusWord, offset, value);
@@ -161,7 +156,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public void WriteDoubleWord(long offset, uint value)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(VerifyLength(32, offset, value))
             {
                 connection.Write(this, ActionType.WriteToBusDoubleWord, offset, value);
@@ -170,7 +165,7 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
 
         public void WriteQuadWord(long offset, ulong value)
         {
-            offset = UseAbsoluteAddress ? (long)absoluteAddress : offset;
+            offset = UseAbsoluteAddress ? (long)this.CurrentAccessAddress : offset;
             if(VerifyLength(64, offset, value))
             {
                 connection.Write(this, ActionType.WriteToBusQuadWord, offset, value);
@@ -321,8 +316,6 @@ namespace Antmicro.Renode.Peripherals.CoSimulated
                 this.Log(LogLevel.Error, "CoSimulatedPeripheral: Parameter \"{0}\" set to {1} will be ignored, because this peripheral uses an external CoSimulationConnection (\"createConnection\" is set to false). Change the property in the relevant CoSimulationConnection instead.", name, value);
             }
         }
-
-        private ulong absoluteAddress = 0;
 
         private readonly int maxWidth;
         private readonly ulong renodeToCosimSignalsOffset;
