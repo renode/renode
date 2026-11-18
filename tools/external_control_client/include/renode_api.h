@@ -407,6 +407,28 @@ typedef void (*renode_time_elapsed_callback_t)(void *ud, renode_time_t *timestam
  * @return A pointer to the error structure if an error occurred, otherwise NULL.
  */
 renode_error_t *renode_register_time_elapsed_callback(renode_t *renode, void *user_data, renode_time_elapsed_callback_t callback);
+
+/**
+ * @brief The type of the machine reset callback, which gets the virtual time of the reset.
+ */
+typedef void (*renode_machine_reset_callback_t)(void *user_data, renode_time_t *timestamp);
+
+/**
+ * @brief The function registering a callback that will be called during each reset of the machine.
+ *
+ * The machine is paused while the callback runs, so none of its CPUs executes an instruction between the reset and
+ * the end of the callback.
+ *
+ * @note A reset controller that resets only a part of the machine might not invoke the callback.
+ *
+ * @param[in] machine - the machine handle
+ * @param[in] user_data - the pointer to the data passed to the callback when invoked
+ * @param[in] callback - the callback to be invoked during each reset of the machine
+ * @return A pointer to the error structure if an error occurred, otherwise NULL.
+ */
+renode_error_t *renode_register_machine_reset_callback(renode_machine_t *machine, void *user_data,
+                                                       renode_machine_reset_callback_t callback);
+
 /* ADC */
 
 /**

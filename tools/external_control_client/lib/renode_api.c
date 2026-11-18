@@ -267,6 +267,7 @@ static renode_error_t *invoke_callback(renode_connection_t *conn, uint16_t id, a
             free(can_data);
             return result;
         case TIME_ELAPSED_CALLBACK:
+        case MACHINE:
             assert_response(size == sizeof(renode_time_t), ERRMSG_UNEXPECTED_RESPONSE_PAYLOAD_SIZE);
 
             renode_time_t timestamp;
@@ -398,6 +399,7 @@ renode_error_t *renode_get_machine(renode_t *renode, const char *name, renode_ma
 
 typedef enum {
     MACHINE_RESET = 0,
+    MACHINE_REGISTER_RESET_EVENT,
 } machine_operation_t;
 
 renode_error_t *renode_reset_machine(renode_machine_t *machine)
@@ -405,6 +407,18 @@ renode_error_t *renode_reset_machine(renode_machine_t *machine)
     uint8_t operation = MACHINE_RESET;
     return renode_connection_send_request(machine->renode->conn, generic_response_handler, NULL, REQUEST_HEADER(MACHINE),
                                           { &machine->md, sizeof(machine->md) }, { &operation, sizeof(operation) });
+}
+
+renode_error_t *renode_register_machine_reset_callback(renode_machine_t *machine, void *user_data,
+                                                       renode_machine_reset_callback_t callback)
+{
+    int32_t ed;
+    return_error_if_fails(register_callback((raw_callback_t)callback, user_data, &ed));
+
+    uint8_t operation = MACHINE_REGISTER_RESET_EVENT;
+    return renode_connection_send_request(machine->renode->conn, generic_response_handler, NULL, REQUEST_HEADER(MACHINE),
+                                          { &machine->md, sizeof(machine->md) }, { &operation, sizeof(operation) },
+                                          { &ed, sizeof(ed) });
 }
 
 static const char *time_unit_to_string(renode_time_unit_t unit)
