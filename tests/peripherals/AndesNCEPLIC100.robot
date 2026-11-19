@@ -22,3 +22,18 @@ First Bit Of First Type Register Should Always Be Zero
     ${hardwired_zero}=              Set Variable  0
     # Zero is not a valid interrupt source number so bit 0 of the first register must be hardwired to 0.
     Should Be Equal As Integers     ${first_bit}  ${hardwired_zero}  First bit of first register should be zero
+
+Context Enable Register Should Read Back Enabled Sources
+    Execute Command                 plic WriteDoubleWord 0x2000 0x6
+    ${value}=                       Execute Command  plic ReadDoubleWord 0x2000
+    Should Be Equal As Integers     ${value}  6
+
+Software Pending Should Raise And Claim Interrupt
+    Execute Command                 plic WriteDoubleWord 0x2004 0x2
+    Execute Command                 plic WriteDoubleWord 0x1004 0x2
+    ${pending}=                     Execute Command  plic ReadDoubleWord 0x1004
+    Should Be Equal As Integers     ${pending}  2
+    ${claimed}=                     Execute Command  plic ReadDoubleWord 0x200004
+    Should Be Equal As Integers     ${claimed}  33
+    ${pending}=                     Execute Command  plic ReadDoubleWord 0x1004
+    Should Be Equal As Integers     ${pending}  0
