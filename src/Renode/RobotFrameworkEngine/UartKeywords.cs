@@ -96,7 +96,7 @@ namespace Antmicro.Renode.RobotFramework
             return DoTest(timeout, testerId, (tester, timeInterval) =>
             {
                 var result = tester.WaitFor(content, timeInterval, treatAsRegex, includeUnfinishedLine,
-                pauseEmulation ?? defaultPauseEmulation, matchNextLine ?? defaultMatchNextLine);
+                    pauseEmulation ?? defaultPauseEmulation, matchNextLine ?? defaultMatchNextLine);
                 if(result?.IsFailingString == true)
                 {
                     throw new InvalidOperationException($"Terminal tester failed!\n\nTest failing entry has been found on UART:\n{result.Line}");
