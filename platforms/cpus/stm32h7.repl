@@ -214,6 +214,7 @@ syscfg: Miscellaneous.STM32_SYSCFG @ {
         sysbus 0x58000400;
         rcc RegistrationPeripheralAlias.SYSCFG
     }
+    series: STM32Series.H7
     [0-15] -> exti@[0-15]
 
 dma2d: DMA.STM32DMA2D @ {
