@@ -106,7 +106,7 @@ namespace Antmicro.Renode.RobotFramework
         }
 
         [RobotFrameworkKeyword]
-        public TerminalTesterResult WaitForLinesOnUart(string[] content, float? timeout = null, int? testerId = null, bool treatAsRegex = false,
+        public TerminalTesterResult WaitForSubsequentLinesOnUart(string[] content, float? timeout = null, int? testerId = null, bool treatAsRegex = false,
             bool includeUnfinishedLine = false, bool? pauseEmulation = null, bool? matchFromNextLine = null)
         {
             return DoTest(timeout, testerId, (tester, timeInterval) =>

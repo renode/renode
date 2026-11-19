@@ -37,7 +37,7 @@ Should Read MagneticField
 	Execute Command           sysbus.twi1.lsm303dlhc_g MagneticFieldZ -5
 
 	Start Emulation
-	Wait For Lines On Uart    ${MAGNETICFIELD}
+	Wait For Subsequent Lines On Uart    ${MAGNETICFIELD}
 
 Should Read Acceleration
 	Create Machine
@@ -48,4 +48,4 @@ Should Read Acceleration
 	Execute Command           sysbus.twi1.lsm303dlhc_a AccelerationZ -2
 
 	Start Emulation
-	Wait For Lines On Uart    ${ACCELERATION}
+	Wait For Subsequent Lines On Uart    ${ACCELERATION}
