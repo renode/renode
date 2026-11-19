@@ -1,0 +1,16 @@
+using sysbus
+using sysbus.cluster
+$name?="andes_ae350_a25_smp"
+mach create $name
+
+machine LoadPlatformDescription @platforms/cpus/andes_ae350_a25_smp.repl
+showAnalyzer uart1
+
+$bin?=@https://dl.antmicro.com/projects/renode/andes_ae350_a25-zephyr-shell_module.elf-s_1663024-1a7347dc61a65d8a7a3b42ff42e10f67e3efd9d8
+
+macro reset
+"""
+    sysbus LoadELF $bin
+"""
+
+runMacro $reset

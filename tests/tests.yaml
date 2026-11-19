@@ -230,6 +230,7 @@
 - tests/unit-tests/function-names.robot
 - tests/peripherals/AK09918.robot
 - tests/peripherals/STM32SDMMC.robot
+- tests/platforms/Andes-AE350_A25_SMP.robot
 - tests/platforms/Andes-AE350_N25.robot
 - tests/platforms/ARM_Cortex-R8.robot
 - tests/platforms/atsamd51g19a.robot
