@@ -7,6 +7,9 @@ Library                             u85_commands.py
 ${U85_NPU_STATUS_DONE}              0xFFFF0022
 ${U85_NPU_STATUS_PARSE_ERROR}       0x12
 
+${IFM_ADDRESS}                      0x2000
+${IFM2_ADDRESS}                     0x2100
+
 *** Keywords ***
 Create NPU Machine
     [Arguments]                     ${macs}=256
