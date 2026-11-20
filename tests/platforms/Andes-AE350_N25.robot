@@ -14,7 +14,6 @@ Should Boot Zephyr
     [Tags]                    zephyr  uart
     Prepare Machine
 
-    Start Emulation
     Wait For Prompt On Uart   ${PROMPT}
 
     Provides                  booted-zephyr
