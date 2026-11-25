@@ -1164,8 +1164,6 @@ static renode_error_t *generic_response_handler(renode_connection_t *conn, const
                "Tried to invoke a response handler with a request");
 
     switch(header.command) {
-        case RUN_FOR:
-            return NO_ERROR;  //  This command doesn't return any data (The success status means that run_for has finished)
         case GET_TIME:
             return current_time_handler(conn, data, data_size, ud);
         case GET_MACHINE:
@@ -1176,16 +1174,13 @@ static renode_error_t *generic_response_handler(renode_connection_t *conn, const
             return gpio_handler(conn, data, data_size, ud);
         case SYSTEM_BUS:
             return sysbus_handler(conn, data, data_size, ud);
+        case RUN_FOR:
         case TIME_ELAPSED_CALLBACK:
-            return NO_ERROR;  //  This command doesn't return any data, we only care about a successful status
         case SPI:
-            return NO_ERROR;  //  This command doesn't return any data, we only care about a successful status
         case CAN_BUS:
-            return NO_ERROR;  //  This command doesn't return any data, we only care about a successful status
         case CUSTOM_COMMAND_CALLBACK:
-            return NO_ERROR;  //  This command doesn't return any data, we only care about a successful status
         case EMULATION:
-            return NO_ERROR;  //  This command doesn't return any data, we only care about a successful status
+            return NO_ERROR;  //  These commands don't return any data, we only care about a successful status
         case CPU:
             return cpu_handler(conn, data, data_size, ud);
         default:
