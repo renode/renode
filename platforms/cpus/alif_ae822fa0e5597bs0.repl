@@ -241,6 +241,12 @@ fdcan: CAN.CAST_CANCTRL @ {
     }
     IRQ -> nvic0@104
 
+npu_he: ARM_Ethos.ARM_EthosU55 @ {
+        sysbus new Bus.BusPointRegistration { address: 0x400e1000; cpu: cpu0 }
+    }
+    macsPerCycle: 128
+    -> nvic0@55
+
 dwt: Miscellaneous.DWT @ sysbus 0xe0001000
     frequency: 160000000
 
