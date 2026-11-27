@@ -1,6 +1,9 @@
 // This platform description models the RTSS-HE core and peripherals.
 
-itcm: Memory.MappedMemory @ sysbus 0x0
+itcm: Memory.MappedMemory @ {
+        sysbus 0x58000000;
+        sysbus new Bus.BusPointRegistration { address: 0x0; cpu: cpu0 }
+    }
     size: 0x40000
 
 sram0: Memory.MappedMemory @ sysbus 0x2000000
@@ -9,7 +12,10 @@ sram0: Memory.MappedMemory @ sysbus 0x2000000
 sram1: Memory.MappedMemory @ sysbus 0x2400000
     size: 0x400000
 
-dtcm: Memory.MappedMemory @ sysbus 0x20000000
+dtcm: Memory.MappedMemory @ {
+        sysbus 0x58800000;
+        sysbus new Bus.BusPointRegistration { address: 0x20000000; cpu: cpu0 }
+    }
     size: 0x40000
 
 mram: Memory.MappedMemory @ sysbus 0x80000000
