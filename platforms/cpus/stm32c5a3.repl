@@ -1,0 +1,328 @@
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    -> cpu@0
+    systickFrequency: 144_000_000
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m33"
+    nvic: nvic
+    PerformanceInMips: 216
+
+ext_memory_code: Memory.MappedMemory @ sysbus 0x0
+    size: 0x8000000
+
+flash: Memory.MappedMemory @ sysbus 0x8000000
+    size: 0x100000
+
+edata:  Memory.MappedMemory @ {
+        sysbus 0x8400000; // _EN = 0b0
+        sysbus <0x9000000, +0xC000> // _EN = 0b1
+    }
+    size: 0x10000
+
+otp: Memory.ArrayMemory @ sysbus 0x8FFE000
+    size: 0x1200
+
+ro: Memory.ArrayMemory @ sysbus 0x8FFF800
+    size: 0x600
+
+sram1: Memory.MappedMemory @ {
+        sysbus 0xA000000; // code
+        sysbus 0x20000000 // data
+    }
+    size: 0x20000
+
+sram2: Memory.MappedMemory @ {
+        sysbus 0xA020000; // code
+        sysbus 0x20020000 // data
+    }
+    size: 0x20000
+
+memory: Memory.MappedMemory @ sysbus 0xBF80000
+    size: 0x10000
+
+ext_memory_data: Memory.MappedMemory @ sysbus 0x90000000
+    size: 0x10000000
+
+lpdma1: DMA.STM32WBA55_GPDMA @ sysbus 0x40020000
+    numberOfChannels: 8
+    [0-7] -> nvic@[23-30]
+
+lpdma2: DMA.STM32WBA55_GPDMA @ sysbus 0x40021000
+    numberOfChannels: 8
+    [0-7] -> nvic@[78-85]
+
+exti: IRQControllers.STM32WBA_EXTI @ sysbus 0x44022000
+    numberOfOutputLines: 16
+    [0-15] -> nvic@[7-22]
+
+gpioA: GPIOPort.STM32_GPIOPort @ sysbus <0x42020000, +0x400>
+    modeResetValue: 0xABFFFFFF
+    outputSpeedResetValue: 0x0C000000
+    pullUpPullDownResetValue: 0x64000000
+    invertedAFPins: [[1, 4], [5, 3], [7, 1, 3], [9, 4, 13], [15, 2, 10, 13]]
+    [0-15] -> exti#1@[0-15]
+
+gpioB: GPIOPort.STM32_GPIOPort @ sysbus <0x42020400, +0x400>
+    modeResetValue: 0xFF3FFEBF
+    outputSpeedResetValue: 0x000000C0
+    pullUpPullDownResetValue: 0x00000100
+    invertedAFPins: [[0, 1, 3], [1, 1, 3], [2, 3], [6, 10], [7, 1], [13, 1], [14, 1, 3], [15, 1, 3]]
+    [0-15] -> exti#2@[0-15]
+
+gpioC: GPIOPort.STM32_GPIOPort @ sysbus <0x42020800, +0x400>
+    modeResetValue: 0xFFFFFFFF
+    invertedAFPins: [[5, 1, 10], [10, 3], [11, 3], [12, 3]]
+    [0-15] -> exti#3@[0-15]
+
+gpioD: GPIOPort.STM32_GPIOPort @ sysbus <0x42020C00, +0x400>
+    modeResetValue: 0xFFFFFFFF
+    invertedAFPins: [[0, 3], [5, 1], [12, 3], [13, 3], [14, 3], [15, 3]]
+    [0-15] -> exti#4@[0-15]
+
+gpioE: GPIOPort.STM32_GPIOPort @ sysbus <0x42021000, +0x400>
+    modeResetValue: 0xFFFFFFFF
+    invertedAFPins: [[4, 4], [8, 1], [10, 1], [12, 1], [15, 3]]
+    [0-15] -> exti#5@[0-15]
+
+gpioF: GPIOPort.STM32_GPIOPort @ sysbus <0x42021400, +0x400>
+    modeResetValue: 0xFFFFFFFF
+    invertedAFPins: [[8, 10], [9, 1]]
+    [0-15] -> exti#6@[0-15]
+
+gpioG: GPIOPort.STM32_GPIOPort @ sysbus <0x42021800, +0x400>
+    modeResetValue: 0xFFFFFFFF
+    [0-15] -> exti#7@[0-15]
+
+gpioH: GPIOPort.STM32_GPIOPort @ sysbus <0x42021C00, +0x400>
+    modeResetValue: 0xFFFFFFFF
+    invertedAFPins: [[2, 1]]
+    [0-15] -> exti#8@[0-15]
+
+i2c1: I2C.STM32F7_I2C @ sysbus 0x40005400
+    EventInterrupt -> nvic@44
+    ErrorInterrupt -> nvic@45
+
+i2c2: I2C.STM32F7_I2C @ sysbus 0x40005800
+    EventInterrupt -> nvic@70
+    ErrorInterrupt -> nvic@71
+
+lpuart1: UART.STM32F7_USART @ sysbus 0x44002400
+    frequency: 200_000_000
+    lowPowerMode: true
+    IRQ -> nvic@56
+
+usart1: UART.STM32F7_USART @ sysbus 0x40013800
+    frequency: 200_000_000
+    IRQ -> nvic@51
+
+usart2: UART.STM32F7_USART @ sysbus 0x40004400
+    frequency: 200_000_000
+    IRQ -> nvic@52
+
+usart3: UART.STM32F7_USART @ sysbus 0x40004800
+    frequency: 200_000_000
+    IRQ -> nvic@53
+
+uart4: UART.STM32F7_USART @ sysbus 0x40004C00
+    frequency: 200_000_000
+    IRQ -> nvic@54
+
+uart5: UART.STM32F7_USART @ sysbus 0x40005000
+    frequency: 200_000_000
+    IRQ -> nvic@55
+
+usart6: UART.STM32F7_USART @ sysbus 0x40006400
+    frequency: 200_000_000
+    IRQ -> nvic@96
+
+uart7: UART.STM32F7_USART @ sysbus 0x40007800
+    frequency: 200_000_000
+    IRQ -> nvic@97
+
+spi1: SPI.STM32H7_SPI @ sysbus 0x40013000
+    IRQ -> nvic@48
+
+spi2: SPI.STM32H7_SPI @ sysbus 0x40003800
+    IRQ -> nvic@49
+
+spi3: SPI.STM32H7_SPI @ sysbus 0x40003C00
+    IRQ -> nvic@50
+
+wwdg: Timers.STM32H7_SystemWindowWatchdog @ sysbus <0x40002C00, +0x400>
+    apbFrequency: 48_000_000
+    -> nvic@0
+
+iwdg: Timers.STM32_IndependentWatchdog @ sysbus 0x40003000
+    frequency: 32000
+
+rtc: Timers.STM32F4_RTC @ sysbus 0x44007800
+    AlarmIRQ -> nvic@2
+    WakeupIRQ -> nvic@2
+    // Remap 0x18 to Control register (0x8)
+    init:
+        AddBeforeReadDoubleWordHook 0x18 "value = self.ReadDoubleWord(0x8)"
+        AddBeforeWriteDoubleWordHook 0x18 "self.WriteDoubleWord(0x8, value)"
+
+lptimer1: Timers.STM32L0_LpTimer @ sysbus 0x44004400
+    frequency: 48_000_000
+    -> nvic@57
+
+timer1: Timers.STM32_Timer @ sysbus 0x40012C00
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    BreakInterrupt -> nvic@36
+    UpdateInterrupt -> nvic@37
+    TriggerInterrupt -> nvic@38
+    CommutationInterrupt -> nvic@38
+    CaptureCompareInterrupt -> nvic@39
+
+timer2: Timers.STM32_Timer @ sysbus 0x40000000
+    frequency: 48_000_000
+    initialLimit: 0xffffffff
+    -> nvic@40
+
+timer3: Timers.STM32_Timer @ sysbus 0x40000400
+    frequency: 48_000_000
+    initialLimit: 0xffffffff
+    -> nvic@89
+
+timer4: Timers.STM32_Timer @ sysbus 0x40000800
+    frequency: 48_000_000
+    initialLimit: 0xffffffff
+    -> nvic@90
+
+timer5: Timers.STM32_Timer @ sysbus 0x40000C00
+    frequency: 48_000_000
+    initialLimit: 0xffffffff
+    -> nvic@41
+
+timer6: Timers.STM32_Timer @ sysbus 0x40001000
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    -> nvic@42
+
+timer7: Timers.STM32_Timer @ sysbus 0x40001400
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    -> nvic@43
+
+timer8: Timers.STM32_Timer @ sysbus 0x40013400
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    BreakInterrupt -> nvic@72
+    UpdateInterrupt -> nvic@73
+    TriggerInterrupt -> nvic@74
+    CommutationInterrupt -> nvic@74
+    CaptureCompareInterrupt -> nvic@75
+
+timer12: Timers.STM32_Timer @ sysbus 0x40001800
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    -> nvic@58
+
+timer15: Timers.STM32_Timer @ sysbus 0x40014000
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    -> nvic@59
+
+timer16: Timers.STM32_Timer @ sysbus 0x40014400
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    -> nvic@60
+
+timer17: Timers.STM32_Timer @ sysbus 0x40014800
+    frequency: 48_000_000
+    initialLimit: 0xffff
+    -> nvic@61
+
+flashController: Python.PythonPeripheral @ sysbus 0x40022000
+    size: 0x400
+    initable: true
+    filename: "scripts/pydev/repeater.py"
+
+rng: Miscellaneous.STM32_RNG @ sysbus 0x420c0800
+    series: STM32Series.F4
+    -> nvic@64
+
+pwr: Python.PythonPeripheral @ sysbus 0x44020800
+    size: 0x400
+    initable: true
+    filename: "scripts/pydev/flipflop.py"
+
+rcc: Python.PythonPeripheral @ sysbus 0x44020c00
+    size: 0x400
+    initable: true
+    filename: "scripts/pydev/flipflop.py"
+
+dwt: Miscellaneous.DWT @ sysbus 0xE0001000
+    frequency: 72000000
+
+sysbus:
+    init:
+        Tag <0x42028000, 0x420280FF> "ADC1"
+        Tag <0x42028100, 0x420281FF> "ADC2"
+        Tag <0x4202D800, 0x4202D8FF> "ADC3"
+        Tag <0x42028300, 0x420283FF> "ADCC12"
+        Tag <0x4202DB00, 0x4202DBFF> "ADCC3"
+        Tag <0x47001800, 0x47FFFFFF> "Reserved"
+        Tag <0x47001400, 0x470017FF> "XSPI1"
+        Tag <0x4600F400, 0x470013FF> "Reserved"
+        Tag <0x4600F000, 0x4600F3FF> "DLYBXS1"
+        Tag <0x46000000, 0x4600EFFF> "Reserved"
+        Tag <0x44025000, 0x44FFFFFF> "Reserved"
+        Tag <0x44024000, 0x44024FFF> "DEBUG"
+        Tag <0x44022400, 0x44023FFF> "Reserved"
+        Tag <0x44021000, 0x44021FFF> "Reserved"
+        Tag <0x44020C00, 0x44020FFF> "RCC"
+        Tag <0x44020800, 0x44020BFF> "PWR"
+        Tag <0x44020000, 0x440207FF> "Reserved"
+        Tag <0x44008000, 0x4400FFFF> "Reserved"
+        Tag <0x44007C00, 0x44007FFF> "TAMP"
+        Tag <0x44004800, 0x440077FF> "Reserved"
+        Tag <0x44002800, 0x440043FF> "Reserved"
+        Tag <0x44000800, 0x440023FF> "Reserved"
+        Tag <0x44000400, 0x440007FF> "SBS"
+        Tag <0x44000000, 0x440003FF> "Reserved"
+        Tag <0x420C8000, 0x43FFFFFF> "Reserved"
+        Tag <0x420C7C00, 0x420C7FFF> "CCB"
+        Tag <0x420C4000, 0x420C7BFF> "Reserved"
+        Tag <0x420C2000, 0x420C3FFF> "PKA"
+        Tag <0x420C1000, 0x420C1FFF> "Reserved"
+        Tag <0x420C0C00, 0x420C0FFF> "SAES"
+        Tag <0x420C0800, 0x420C0BFF> "RNG"
+        Tag <0x420C0400, 0x420C07FF> "HASH"
+        Tag <0x420C0000, 0x420C03FF> "AES"
+        Tag <0x4202DC00, 0x420BFFFF> "Reserved"
+        Tag <0x4202D900, 0x4202DAFF> "Reserved"
+        Tag <0x42028400, 0x420287FF> "DAC1"
+        Tag <0x42028200, 0x420282FF> "Reserved"
+        Tag <0x42022000, 0x42027FFF> "Reserved"
+        Tag <0x40030800, 0x41FFFFFF> "Reserved"
+        Tag <0x40030400, 0x400307FF> "ICACHE"
+        Tag <0x40029400, 0x400303FF> "Reserved"
+        Tag <0x40028000, 0x400293FF> "ETHERNET MAC"
+        Tag <0x40027000, 0x40027FFF> "Reserved"
+        Tag <0x40026000, 0x40026FFF> "RAMCFG"
+        Tag <0x40023C00, 0x40025FFF> "Reserved"
+        Tag <0x40023800, 0x40023BFF> "CORDIC"
+        Tag <0x40023400, 0x400237FF> "Reserved"
+        Tag <0x40023000, 0x400233FF> "CRC"
+        Tag <0x40022400, 0x40022FFF> "Reserved"
+        Tag <0x40022000, 0x400223FF> "FLASH"
+        Tag <0x40016C00, 0x4001FFFF> "Reserved"
+        Tag <0x40016400, 0x40016BFF> "USB RAM"
+        Tag <0x40016000, 0x400163FF> "USB"
+        Tag <0x40014C00, 0x40015FFF> "Reserved"
+        Tag <0x40013C00, 0x40013FFF> "Reserved"
+        Tag <0x40010000, 0x40012BFF> "Reserved"
+        Tag <0x4000B400, 0x4000FFFF> "Reserved"
+        Tag <0x4000AC00, 0x4000B3FF> "FDCAN SRAM"
+        Tag <0x4000A800, 0x4000ABFF> "FDCAN2"
+        Tag <0x4000A400, 0x4000A7FF> "FDCAN1"
+        Tag <0x40007C00, 0x4000A3FF> "Reserved"
+        Tag <0x40006800, 0x400077FF> "Reserved"
+        Tag <0x40006000, 0x400063FF> "CRS"
+        Tag <0x40005C00, 0x40005FFF> "I3C1"
+        Tag <0x40004000, 0x400043FF> "COMP12"
+        Tag <0x40003400, 0x400037FF> "OPAMP1"
+        Tag <0x40001C00, 0x40002BFF> "Reserved"

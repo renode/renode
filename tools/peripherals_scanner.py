@@ -259,6 +259,7 @@ def try_get_category(platform):
         "stm32l552": "STM",
         "stm32w108":   "STM",
         "stm32wba52": "STM",
+        "stm32c5a3": "STM",
         "tegra2":  "TEGRA",
         "tegra3":  "TEGRA",
         "tegra_externals": "TEGRA",
