@@ -6,9 +6,11 @@
 //
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 using Antmicro.Renode.Analyzers;
 using Antmicro.Renode.Core;
+using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals;
 using Antmicro.Renode.Peripherals.CAN;
 using Antmicro.Renode.Peripherals.Miscellaneous;
@@ -172,6 +174,34 @@ namespace Antmicro.Renode.WebSockets.Providers
             return SensorsData.SetSensorDataRelative(argData.Peripheral, measurand, type, data);
         }
 
+        [WebSocketAPIAction("event-subscribe")]
+        private WebSocketAPIResponse SubscribeEventAction(string eventName)
+        {
+            // Currently only ui-command is supported by the subscription system
+            if(eventName != "ui-command")
+            {
+                Logger.Log(LogLevel.Warning, "WebSocket: Ignored event-subscribe for unsupported event {0}", eventName);
+                // Ignore other events, do not treat it as an error.
+                return WebSocketAPIUtils.CreateActionResponse("ok");
+            }
+
+            // ui-command event specific
+            lock(uiCommandLock)
+            {
+                if(SharedData.EventSubscriptions[SharedData.CurrentConnection].Contains(eventName))
+                {
+                    return WebSocketAPIUtils.CreateActionResponse("ok");
+                }
+
+                SharedData.EventSubscriptions[SharedData.CurrentConnection].Add(eventName);
+                foreach(var command in uiOnConnectionCommandsQueue)
+                {
+                    UICommandEvent.RaiseEvent(command, SharedData.CurrentConnection);
+                }
+            }
+            return WebSocketAPIUtils.CreateActionResponse("ok");
+        }
+
         [WebSocketAPIAction("exec-monitor")]
         private WebSocketAPIResponse ExecMonitorAction(List<string> commands)
         {
@@ -229,11 +259,16 @@ namespace Antmicro.Renode.WebSockets.Providers
 
         private void SignalUIActionEvent(string action, IDictionary<string, object> arguments)
         {
-            UICommandEvent.RaiseEvent(new UIActionEventDto
+            lock(uiCommandLock)
             {
-                Action = action,
-                Arguments = arguments,
-            });
+                var uiEvent = new UIActionEventDto
+                {
+                    Action = action,
+                    Arguments = arguments,
+                };
+                UICommandEvent.RaiseEvent(uiEvent);
+                uiOnConnectionCommandsQueue.Add(uiEvent);
+            }
         }
 
         private void ClearEmulationEventHandler()
@@ -409,9 +444,11 @@ namespace Antmicro.Renode.WebSockets.Providers
 
         private bool isEmulationCleared;
         private string currentMonitorPrefix;
-        private Monitor monitor;
+        private UserInterface.Monitor monitor;
         private WebSocketAPISharedData SharedData;
         private System.ConsoleColor currentMonitorPrefixColor;
+        private readonly List<UIActionEventDto> uiOnConnectionCommandsQueue = new();
+        private readonly Lock uiCommandLock = new();
 
         // 649:  Field '...' is never assigned to, and will always have its default value null
 #pragma warning disable 649

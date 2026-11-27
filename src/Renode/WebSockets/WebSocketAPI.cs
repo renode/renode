@@ -23,7 +23,7 @@ namespace Antmicro.Renode.WebSockets
 {
     public class WebSocketAPI : IDisposable
     {
-        public static string Version = "1.11.0";
+        public static string Version = "1.12.0";
 
         public WebSocketAPI(string workingDir)
         {
@@ -103,6 +103,7 @@ namespace Antmicro.Renode.WebSockets
 
             SharedData.MainConnection ??= sender;
             SharedData.NewClientConnection?.Invoke();
+            SharedData.EventSubscriptions.Add(sender, new List<string>());
         }
 
         private void OnClientDisconnect(WebSocketConnection sender)
@@ -123,6 +124,7 @@ namespace Antmicro.Renode.WebSockets
             }
 
             SharedData.MainConnection = null;
+            SharedData.EventSubscriptions.Remove(sender);
         }
 
         private void ClearEmulation()
@@ -169,7 +171,7 @@ namespace Antmicro.Renode.WebSockets
                     continue;
                 }
 
-                WebSocketAPIEventHandler eventHandler = (object data) => this.HandleEvents(eventAttr.Name, data);
+                WebSocketAPIEventHandler eventHandler = (object data, WebSocketConnection connection) => this.HandleEvents(eventAttr.Name, data, connection);
 
                 delegateField.SetValue(apiProviderInstance, eventHandler);
                 Logger.Log(LogLevel.Debug, $"- Registered event handler: {delegateField.Name} for: {eventAttr.Name}");
@@ -244,7 +246,7 @@ namespace Antmicro.Renode.WebSockets
             SharedData.CurrentConnection.Send(Encoding.UTF8.GetBytes(serializedResponse));
         }
 
-        private void HandleEvents(string eventName, object data)
+        private void HandleEvents(string eventName, object data, WebSocketConnection connection)
         {
             var eventResponse = new APIEvent
             {
@@ -254,9 +256,31 @@ namespace Antmicro.Renode.WebSockets
             };
 
             var serializedEvent = JsonConvert.SerializeObject(eventResponse);
+            var eventBytes = Encoding.UTF8.GetBytes(serializedEvent);
 
             Logger.Log(LogLevel.Debug, $"Event raised: {serializedEvent.ToString()}");
-            webSocketServerProvider.Broadcast(Encoding.UTF8.GetBytes(serializedEvent));
+
+            if(connection is not null)
+            {
+                connection.Send(eventBytes);
+                return;
+            }
+
+            // Currently only ui-command is supported by the subscription system
+            if(eventName == "ui-command")
+            {
+                foreach(var (conn, args) in SharedData.EventSubscriptions)
+                {
+                    if(args.Contains(eventName))
+                    {
+                        conn.Send(eventBytes);
+                    }
+                }
+            }
+            else
+            {
+                webSocketServerProvider.Broadcast(eventBytes);
+            }
         }
 
         private void SendErrorMessage(int id)

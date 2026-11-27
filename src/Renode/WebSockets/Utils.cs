@@ -5,6 +5,7 @@
 // Full license text is available in 'licenses/MIT.txt'.
 //
 using System;
+using System.Collections.Generic;
 
 using Antmicro.Renode.Utilities;
 
@@ -51,7 +52,7 @@ namespace Antmicro.Renode.WebSockets
         bool Start(WebSocketAPISharedData sharedData);
     }
 
-    public delegate void WebSocketAPIEventHandler(object eventData);
+    public delegate void WebSocketAPIEventHandler(object eventData, WebSocketConnection connection);
 
     public static class WebSocketAPIUtils
     {
@@ -75,12 +76,22 @@ namespace Antmicro.Renode.WebSockets
 
         public static void RaiseEvent(this WebSocketAPIEventHandler webSocketEvent, object data)
         {
-            webSocketEvent.Invoke(data);
+            webSocketEvent.Invoke(data, null);
+        }
+
+        public static void RaiseEvent(this WebSocketAPIEventHandler webSocketEvent, object data, WebSocketConnection connection)
+        {
+            webSocketEvent.Invoke(data, connection);
         }
 
         public static void RaiseEventWithoutBody(this WebSocketAPIEventHandler webSocketEvent)
         {
-            webSocketEvent.Invoke(new object());
+            webSocketEvent.Invoke(new object(), null);
+        }
+
+        public static void RaiseEventWithoutBody(this WebSocketAPIEventHandler webSocketEvent, WebSocketConnection connection)
+        {
+            webSocketEvent.Invoke(new object(), connection);
         }
     }
 
@@ -101,6 +112,7 @@ namespace Antmicro.Renode.WebSockets
         public Action ClearEmulationEvent;
         public Action NewClientConnection;
         public readonly DefaultVariable<string> Cwd;
+        public readonly Dictionary<WebSocketConnection, List<string>> EventSubscriptions = new();
 
         public class DefaultVariable<T>
         {
