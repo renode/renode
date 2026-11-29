@@ -23,7 +23,7 @@ namespace Antmicro.Renode.WebSockets
 {
     public class WebSocketAPI : IDisposable
     {
-        public static string Version = "1.12.1";
+        public static string Version = "1.12.2";
 
         public WebSocketAPI(string workingDir)
         {
@@ -290,7 +290,7 @@ namespace Antmicro.Renode.WebSockets
             {
                 Version = Version,
                 Id = id,
-                Status = "fail"
+                Status = "failure"
             };
 
             var serializedResponse = JsonConvert.SerializeObject(apiResponse);
