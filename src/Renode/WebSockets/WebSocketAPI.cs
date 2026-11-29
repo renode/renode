@@ -23,7 +23,7 @@ namespace Antmicro.Renode.WebSockets
 {
     public class WebSocketAPI : IDisposable
     {
-        public static string Version = "1.12.0";
+        public static string Version = "1.12.1";
 
         public WebSocketAPI(string workingDir)
         {
@@ -208,6 +208,7 @@ namespace Antmicro.Renode.WebSockets
             if(!actionHandlers.TryGetValue(apiRequest.Action, out var handler))
             {
                 Logger.Log(LogLevel.Warning, "WebSocketAPI ERROR: Requested unknown action - {0}", apiRequest.Action);
+                SendErrorMessage(apiRequest.Id);
                 return;
             }
 
