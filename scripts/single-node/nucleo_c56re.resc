@@ -1,0 +1,14 @@
+:name: Nucleo C56RE
+:description: This script runs Zephyr Shell sample on Nucleo C56RE.
+
+$name?="Nucleo C56RE"
+mach create $name
+
+$bin?=@https://dl.antmicro.com/projects/renode/nucleo_c562re--zephyr-shell_module.elf-s_1865564-c8c45478e7cee8613b92240d18bd1ff5f4706427
+
+# STM32C5A3 is a superset of STM32C56x
+include @platforms/cpus/stm32c5a3.repl
+
+showAnalyzer usart2
+
+sysbus LoadELF $bin
