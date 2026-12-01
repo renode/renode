@@ -82,7 +82,9 @@ namespace Antmicro.Renode.CustomAnalyzers
                     }
                     break;
                 default:
-                    if(content != CopyrightTemplate[templateIdx])
+                    // Limited MIT notice allows third-party license notices below.
+                    var mixedLicenseFile = templateIdx == LicenseNoticeLine && content == RenodeSpecificMitNotice;
+                    if(!mixedLicenseFile && content != CopyrightTemplate[templateIdx])
                     {
                         context.ReportDiagnostic(Diagnostic.Create(CopyrightFormatRule, comment.GetLocation()));
                     }
@@ -152,5 +154,7 @@ namespace Antmicro.Renode.CustomAnalyzers
 
         private const int AntmicroCopyrightLine = 1;
         private const int AdditionalCopyrightLine = 2;
+        private const int LicenseNoticeLine = 4;
+        private const string RenodeSpecificMitNotice = "// Renode-specific code is licensed under the MIT License.";
     }
 }
