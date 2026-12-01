@@ -1,7 +1,7 @@
 *** Variables ***
 ${BIN}                      @https://dl.antmicro.com/projects/renode/zephyr-stm32h747i-display.elf-s_1312828-55334a5ed1b3104c7033b0f3f55e9eb451fafc71
 ${SHADOW_CONTROL}           0x24
-${SHADOW_RELOAD_NOW}        0
+${SHADOW_RELOAD_NOW}        0x1
 ${LINE_COUNT}               0xb4
 ${FIFO_UNDERRUN_INT}        2
 ${INTERRUPT_STATUS}         0x38
