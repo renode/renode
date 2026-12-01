@@ -31,13 +31,21 @@ Should Have FIFO Underrun Interrupt
         Should Be Equal As Integers  ${int_bit}  0
     END
 
+Wait For LTDC Repaint
+    ${fps}=                 Execute Command  ltdc FramesPerVirtualSecond
+    ${virtual_wait}=        Evaluate  1 / ${fps}
+    Execute Command         pause
+    Execute Command         emulation RunFor "${virtual_wait}s"
+    Execute Command         start
+
+
 *** Test Cases ***
 Should Emit FIFO Underrun Interrupt
     [Tags]                  skip_windows  # this test fails only on windows
     Setup Machine
     Execute Command         ltdc WriteDoubleWord ${LINE_COUNT} 0  # Set line count to 0
     Execute Command         ltdc WriteDoubleWord ${SHADOW_CONTROL} ${SHADOW_RELOAD_NOW}  # Reload shadow registers
-    Sleep  1.5  # Wait for LTDC to redraw
+    Wait For LTDC Repaint
     Should Have FIFO Underrun Interrupt  True
 
 Should Shadow Registers
@@ -45,10 +53,9 @@ Should Shadow Registers
     ${og_line_count}=       Execute Command  ltdc ReadDoubleWord ${LINE_COUNT}
     Execute Command         ltdc WriteDoubleWord ${LINE_COUNT} 0  # Set line count to 0
     # Don't reload shadow
-    Sleep  1.5  # Wait for LTDC to redraw
+    Wait For LTDC Repaint
     Should Have FIFO Underrun Interrupt  False
     Execute Command         ltdc WriteDoubleWord ${LINE_COUNT} ${og_line_count} # Restore line count
     Execute Command         gpioPortA.button PressAndRelease
-    # Wait For Update
-    Sleep  1.5  # Wait for LTDC to redraw
+    Wait For LTDC Repaint
     Should Have FIFO Underrun Interrupt  False
