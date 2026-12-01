@@ -41,7 +41,6 @@ Wait For LTDC Repaint
 
 *** Test Cases ***
 Should Emit FIFO Underrun Interrupt
-    [Tags]                  skip_windows  # this test fails only on windows
     Setup Machine
     Execute Command         ltdc WriteDoubleWord ${LINE_COUNT} 0  # Set line count to 0
     Execute Command         ltdc WriteDoubleWord ${SHADOW_CONTROL} ${SHADOW_RELOAD_NOW}  # Reload shadow registers
