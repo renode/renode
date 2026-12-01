@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2025 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -9,6 +9,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+
+#nullable enable
 
 namespace Antmicro.Renode.PlatformDescription.Syntax
 {
@@ -32,12 +34,12 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
 
         public StringWithPosition TypeName { get; private set; }
 
-        public IEnumerable<Attribute> Attributes { get; private set; }
+        public IEnumerable<Attribute> Attributes { get; set; }
 
-        public ConstructorInfo Constructor { get; set; }
+        public ConstructorInfo? Constructor { get; set; }
 
-        public Type ObjectValueType { get; set; }
+        public Type? ObjectValueType { get; set; }
 
-        public object Object { get; set; }
+        public object? Object { get; set; }
     }
 }

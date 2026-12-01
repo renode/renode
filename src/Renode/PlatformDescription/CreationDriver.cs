@@ -289,21 +289,15 @@ namespace Antmicro.Renode.PlatformDescription
                 {
                     CreateFromEntry(entry);
 
-                    var irqs = entry.Attributes.OfType<IrqAttribute>()
-                        .SelectMany(attr => attr.Destinations)
-                        .Where(dest => dest.DestinationPeripheral != null);
-                    foreach(var irq in irqs)
+                    SyntaxTreeHelpers.VisitSyntaxTree<IrqAttribute>(entry, irq =>
                     {
-                        var destinationPeripheralName = irq.DestinationPeripheral.Reference.Value;
-                        var destinationLocalIndex = irq.DestinationPeripheral.LocalIndex;
-                        var destinationIndex = irq.Destinations.Single().Ends.Single().Number;
-                        var key = new IrqDestination(destinationPeripheralName, destinationLocalIndex, destinationIndex);
-                        if(!irqConnectionCount.TryGetValue(key, out var count))
-                        {
-                            count = 0;
-                        }
-                        irqConnectionCount[key] = count + 1;
-                    }
+                        var destination = irq.Destinations.Single();
+                        var receiver = destination.DestinationPeripheral;
+                        var variable = variableStore.GetVariableFromReference(receiver.Reference);
+                        var index = destination.Destinations.Single().Ends.Single().Number;
+                        var key = new IrqDestination(variable, receiver.LocalIndex, index);
+                        irqConnectionCount[key] = irqConnectionCount.GetValueOrDefault(key) + 1;
+                    });
                 }
 
                 foreach(var pair in irqConnectionCount.Where(pair => pair.Value > 1))
@@ -532,12 +526,13 @@ namespace Antmicro.Renode.PlatformDescription
                     var objAsPropertyOrAttribute = (obj as ConstructorOrPropertyAttribute);
                     var isNotProperty = (objAsPropertyOrAttribute == null) || !objAsPropertyOrAttribute.IsPropertyAttribute;
 
-                    var skipType = creationNotRegistration
-                        ? obj is RegistrationInfo || obj is IrqAttribute
-                        : obj is ConstructorOrPropertyAttribute;
-                    var isNotOfSkippedType = !(isChildOfEntry && skipType);
-
-                    return isNotProperty && isNotOfSkippedType;
+                    // IRQs are wired after construction and before registration, including those on inline objects.
+                    if(creationNotRegistration && obj is IrqAttribute)
+                    {
+                        return false;
+                    }
+                    var skipType = creationNotRegistration ? obj is RegistrationInfo : obj is ConstructorOrPropertyAttribute;
+                    return isNotProperty && !(isChildOfEntry && skipType);
                 });
             }
             return result;
@@ -617,6 +612,8 @@ namespace Antmicro.Renode.PlatformDescription
             {
                 objectValue.Constructor = FindConstructor(objectValue.ObjectValueType,
                                                           objectValue.Attributes.OfType<ConstructorOrPropertyAttribute>().Where(x => !x.IsPropertyAttribute), objectValue);
+                ValidateIrqAttributes(objectValue.ObjectValueType, objectValue.Attributes.OfType<IrqAttribute>());
+                objectValue.Attributes = IrqAttribute.Flatten(objectValue.Attributes);
             });
             if(entry.Attributes.Any(x => x is PreinitAttribute))
             {
@@ -630,7 +627,7 @@ namespace Antmicro.Renode.PlatformDescription
             var entryType = variableStore.GetVariableInLocalScope(entry.VariableName).VariableType;
             foreach(var attribute in entry.Attributes.OfType<ConstructorOrPropertyAttribute>())
             {
-                ValidateAttributePostMerge(entryType, attribute);
+                ValidateConstructorOrPropertyAttribute(entryType, attribute);
             }
             ValidateIrqAttributes(entryType, entry.Attributes.OfType<IrqAttribute>());
             entry.Attributes = IrqAttribute.Flatten(entry.Attributes);
@@ -950,7 +947,8 @@ namespace Antmicro.Renode.PlatformDescription
                     }
                     // at this moment all irq attributes are of simple type (i.e. a->b@c)
                     var destinationReference = attribute.DestinationPeripheral.Reference;
-                    var destination = variableStore.GetVariableFromReference(destinationReference).Value;
+                    var destinationVariable = variableStore.GetVariableFromReference(destinationReference);
+                    var destination = destinationVariable.Value;
 
                     IGPIO source;
                     IGPIOReceiver destinationReceiver;
@@ -1014,7 +1012,7 @@ namespace Antmicro.Renode.PlatformDescription
                         destinationReceiver = (IGPIOReceiver)destination;
                     }
 
-                    var key = new IrqDestination(destinationReference.Value, localIndex, index);
+                    var key = new IrqDestination(destinationVariable, localIndex, index);
                     if(irqCombiners.TryGetValue(key, out var combinerConnection))
                     {
                         // Connect the first one to the old destination
@@ -1216,43 +1214,34 @@ namespace Antmicro.Renode.PlatformDescription
             return true;
         }
 
-        private void ValidateAttributePostMerge(Type objectType, Syntax.Attribute syntaxAttribute)
+        private void ValidateConstructorOrPropertyAttribute(Type objectType, ConstructorOrPropertyAttribute attribute)
         {
-            var ctorOrPropertyAttribute = syntaxAttribute as ConstructorOrPropertyAttribute;
-            if(ctorOrPropertyAttribute != null)
+            if(attribute.IsPropertyAttribute)
             {
-                if(ctorOrPropertyAttribute.IsPropertyAttribute)
+                var name = attribute.Name;
+                var propertyInfo = objectType.GetProperty(name);
+                if(propertyInfo != null)
                 {
-                    var name = ctorOrPropertyAttribute.Name;
-                    var propertyInfo = objectType.GetProperty(name);
-                    if(propertyInfo != null)
-                    {
-                        ValidateProperty(propertyInfo, ctorOrPropertyAttribute);
-                    }
-                    else
-                    {
-                        HandleError(ParsingError.PropertyDoesNotExist, syntaxAttribute,
-                                    string.Format("Property '{0}' does not exist in type '{1}.", ctorOrPropertyAttribute.Name, objectType), false);
-                    }
-                    ctorOrPropertyAttribute.Property = propertyInfo;
-                    return;
+                    ValidateProperty(propertyInfo, attribute);
                 }
-
-                var objectValue = ctorOrPropertyAttribute.Value as ObjectValue;
-                var referenceValue = ctorOrPropertyAttribute.Value as ReferenceValue;
-                if(referenceValue != null)
+                else
                 {
-                    ValidateReference(referenceValue);
+                    HandleError(ParsingError.PropertyDoesNotExist, attribute,
+                                string.Format("Property '{0}' does not exist in type '{1}.", attribute.Name, objectType), false);
                 }
-                if(objectValue != null)
-                {
-                    ValidateObjectValue(string.Format("Constructor parameter {0}", ctorOrPropertyAttribute.Name), new[] { typeof(object) }, objectValue);
-                }
+                attribute.Property = propertyInfo;
+                return;
             }
 
-            if(syntaxAttribute is IrqAttribute irqAttribute)
+            var objectValue = attribute.Value as ObjectValue;
+            var referenceValue = attribute.Value as ReferenceValue;
+            if(referenceValue != null)
             {
-                ValidateIrqAttribute(objectType, irqAttribute);
+                ValidateReference(referenceValue);
+            }
+            if(objectValue != null)
+            {
+                ValidateObjectValue(string.Format("Constructor parameter {0}", attribute.Name), new[] { typeof(object) }, objectValue);
             }
         }
 
@@ -1414,9 +1403,9 @@ namespace Antmicro.Renode.PlatformDescription
                 HandleError(ParsingError.TypeMismatch, value,
                             string.Format("{0} of {1} is not assignable from object of type '{2}'.", friendlyName, typeListing, objectValueType), false);
             }
-            foreach(var attribute in value.Attributes)
+            foreach(var attribute in value.Attributes.OfType<ConstructorOrPropertyAttribute>())
             {
-                ValidateAttributePostMerge(objectValueType, attribute);
+                ValidateConstructorOrPropertyAttribute(objectValueType, attribute);
             }
             if(value.Attributes.Any(x => x is PreinitAttribute))
             {
@@ -2086,14 +2075,14 @@ namespace Antmicro.Renode.PlatformDescription
 
         private struct IrqDestination
         {
-            public IrqDestination(string peripheralName, int? localIndex, int index)
+            public IrqDestination(Variable peripheral, int? localIndex, int index)
             {
-                PeripheralName = peripheralName;
+                Peripheral = peripheral;
                 LocalIndex = localIndex;
                 Index = index;
             }
 
-            public readonly string PeripheralName;
+            public readonly Variable Peripheral;
             public readonly int? LocalIndex;
             public readonly int Index;
         }
