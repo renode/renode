@@ -96,6 +96,35 @@ namespace Antmicro.Renode.PlatformDescription
             return type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(x => typeof(GPIO).IsAssignableFrom(x.PropertyType));
         }
 
+        private static bool TryGetGpioMember(Type type, string name, out MemberInfo member)
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
+            var property = type.GetProperty(name, flags);
+            member = property?.GetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0
+                ? (MemberInfo)property : type.GetField(name, flags);
+            return member != null;
+        }
+
+        private static Type GetMemberType(MemberInfo member)
+        {
+            return member switch
+            {
+                PropertyInfo property => property.PropertyType,
+                FieldInfo field => field.FieldType,
+                _ => null
+            };
+        }
+
+        private static object GetMemberValue(MemberInfo member, object obj)
+        {
+            return member switch
+            {
+                PropertyInfo property => property.GetValue(obj),
+                FieldInfo field => field.GetValue(obj),
+                _ => null
+            };
+        }
+
         private static string GetValidEnumValues(Type expectedType)
         {
             var validValues = new StringBuilder();
@@ -171,6 +200,18 @@ namespace Antmicro.Renode.PlatformDescription
             {
                 ProcessEntryPreMerge(entry);
             }
+        }
+
+        private IGPIO GetIndexedGpio(IEnumerable<GPIO> gpios, IrqEnd irqEnd, IWithPosition source)
+        {
+            // Keep null entries so that indices match the collection.
+            var gpioArray = gpios.ToArray();
+            if(irqEnd.Number < 0 || irqEnd.Number >= gpioArray.Length)
+            {
+                HandleError(ParsingError.IrqSourcePinDoesNotExist, source,
+                            $"IRQ collection '{irqEnd.PropertyName}' has no IRQ {irqEnd.Number}.\nAvailable IRQs: {Misc.PrettyPrintCollection(Enumerable.Range(0, gpioArray.Length))}.", false);
+            }
+            return gpioArray[irqEnd.Number];
         }
 
         private void HandleDoubleDeclarationError(Variable variable, Entry entry)
@@ -920,7 +961,19 @@ namespace Antmicro.Renode.PlatformDescription
                     var irqEnd = multiplexedAttributes.Sources.Single().Ends.Single();
                     if(irqEnd.PropertyName != null)
                     {
-                        source = (IGPIO)GetGpioProperties(objectType).Single(x => x.Name == irqEnd.PropertyName).GetValue(objectToSetOn);
+                        if(!TryGetGpioMember(objectType, irqEnd.PropertyName, out var gpioMember))
+                        {
+                            HandleError(ParsingError.IrqSourceDoesNotExist, multiplexedAttributes,
+                                        $"Property '{irqEnd.PropertyName}' does not exist in '{objectType}'.", false);
+                            continue;
+                        }
+
+                        source = GetMemberValue(gpioMember, objectToSetOn) switch
+                        {
+                            GPIO gpio => gpio,
+                            IEnumerable<GPIO> gpios => GetIndexedGpio(gpios, irqEnd, multiplexedAttributes),
+                            _ => null
+                        };
 
                         if(source == null)
                         {
@@ -1277,11 +1330,11 @@ namespace Antmicro.Renode.PlatformDescription
                 {
                     if(end.PropertyName != null)
                     {
-                        var gpioProperty = objectType.GetProperty(end.PropertyName);
-                        if(end.IsIndexed || gpioProperty == null || gpioProperty.PropertyType != typeof(GPIO))
+                        var expectedType = end.IsIndexed ? typeof(IEnumerable<GPIO>) : typeof(GPIO);
+                        if(!TryGetGpioMember(objectType, end.PropertyName, out var member) || !expectedType.IsAssignableFrom(GetMemberType(member)))
                         {
                             HandleError(ParsingError.IrqSourceDoesNotExist, source,
-                                        string.Format("Property '{0}' does not exist in '{1}' or is not of the GPIO type.", end.PropertyName, objectType), true);
+                                        $"IRQ source '{end.ToShortString()}' in '{objectType}' requires a {(end.IsIndexed ? "collection of GPIOs" : "scalar GPIO")}.", true);
                         }
                     }
                     else if(!typeof(INumberedGPIOOutput).IsAssignableFrom(objectType))

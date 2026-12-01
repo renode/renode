@@ -552,6 +552,17 @@ sender: Antmicro.Renode.UnitTests.Mocks.MockGPIOByNumberConnectorPeripheral
         }
 
         [Test]
+        public void ShouldFailOnNullGapInNamedIrqCollection()
+        {
+            var source = @"
+receiver: Antmicro.Renode.UnitTests.Mocks.MockReceiver
+sender: Antmicro.Renode.UnitTests.Mocks.MockPeripheralWithSparseGpioCollection
+    IRQs[2] -> receiver@1";
+            var exception = Assert.Throws<ParsingException>(() => ProcessSource(source));
+            Assert.AreEqual(ParsingError.UninitializedSourceIrqObject, exception.Error);
+        }
+
+        [Test]
         public void ShouldFailOnNonExistingConstructor()
         {
             var source = @"
