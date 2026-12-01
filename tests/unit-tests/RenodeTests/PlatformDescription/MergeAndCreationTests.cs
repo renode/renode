@@ -767,6 +767,27 @@ receiver3: Antmicro.Renode.UnitTests.Mocks.MockReceiver @ sysbus <2, 3>";
         }
 
         [Test]
+        public void ShouldConnectIrqsFromNamedCollectionField()
+        {
+            var source = @"
+receiver: Antmicro.Renode.UnitTests.Mocks.MockReceiver @ sysbus <0, 1>
+sender: GPIOPort.SiFive_GPIO @ sysbus 0x10012000
+    IRQs[0-3] -> receiver@[4-7]";
+
+            ProcessSource(source);
+            Assert.IsTrue(machine.TryGetByName("sysbus.sender", out SiFive_GPIO sender));
+            Assert.IsTrue(machine.TryGetByName("sysbus.receiver", out MockReceiver receiver));
+
+            for(var i = 0; i < 4; i++)
+            {
+                Assert.AreEqual(1, sender.IRQs[i].Endpoints.Count);
+                Assert.AreEqual(receiver, sender.IRQs[i].Endpoints[0].Receiver);
+                Assert.AreEqual(4 + i, sender.IRQs[i].Endpoints[0].Number);
+            }
+            Assert.IsFalse(sender.IRQs[4].IsConnected);
+        }
+
+        [Test]
         public void ShouldConnectIrqsFromNamedCollectionProperty()
         {
             var source = @"

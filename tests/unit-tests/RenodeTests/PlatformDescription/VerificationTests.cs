@@ -232,6 +232,19 @@ receiver: Antmicro.Renode.UnitTests.Mocks.MockReceiver";
             Assert.AreEqual(ParsingError.WrongIrqArity, exception.Error);
         }
 
+        [TestCase("receiver@6")]
+        [TestCase("receiver@[6-8]")]
+        public void ShouldCheckEveryDestinationOfNamedIrqRange(string secondDestination)
+        {
+            var source = $@"
+sender: GPIOPort.SiFive_GPIO
+    IRQs[0-1] -> receiver@[4,5] | {secondDestination}
+receiver: Antmicro.Renode.UnitTests.Mocks.MockReceiver";
+
+            var exception = Assert.Throws<ParsingException>(() => ProcessSource(source));
+            Assert.AreEqual(ParsingError.WrongIrqArity, exception.Error);
+        }
+
         [Test]
         public void ShouldFailOnWrongIrqName()
         {
