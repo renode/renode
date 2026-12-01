@@ -628,15 +628,12 @@ namespace Antmicro.Renode.PlatformDescription
             }
 
             var entryType = variableStore.GetVariableInLocalScope(entry.VariableName).VariableType;
-            foreach(var attribute in entry.Attributes)
+            foreach(var attribute in entry.Attributes.OfType<ConstructorOrPropertyAttribute>())
             {
                 ValidateAttributePostMerge(entryType, attribute);
             }
-
-            // checking overlapping irqs is here because ValidateAttributePreMerge will find sources for default irqs
-            // and this method assumes that such operation has already happened
-            CheckOverlappingIrqs(entry.Attributes.OfType<IrqAttribute>());
-            entry.FlattenIrqAttributes();
+            ValidateIrqAttributes(entryType, entry.Attributes.OfType<IrqAttribute>());
+            entry.Attributes = IrqAttribute.Flatten(entry.Attributes);
 
             if(entry.RegistrationInfos != null)
             {
@@ -1443,6 +1440,18 @@ namespace Antmicro.Renode.PlatformDescription
                                 string.Format("{1} '{0}' is used more than once.", attribute.Name, attribute.IsPropertyAttribute ? "Property" : "Constructor argument"), false);
                 }
             }
+        }
+
+        private void ValidateIrqAttributes(Type objectType, IEnumerable<IrqAttribute> attributes)
+        {
+            foreach(var attribute in attributes)
+            {
+                ValidateIrqAttribute(objectType, attribute);
+            }
+
+            // checking overlapping irqs is here because ValidateIrqAttribute will find sources for default irqs
+            // and this method assumes that such operation has already happened
+            CheckOverlappingIrqs(attributes);
         }
 
         private void CheckOverlappingIrqs(IEnumerable<IrqAttribute> attributes)

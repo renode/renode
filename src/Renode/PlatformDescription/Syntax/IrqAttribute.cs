@@ -14,6 +14,46 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
 {
     public sealed class IrqAttribute : Attribute
     {
+        public static IEnumerable<Attribute> Flatten(IEnumerable<Attribute> attributes)
+        {
+            static IEnumerable<SingleOrMultiIrqEnd> SplitEnds(SingleOrMultiIrqEnd group) =>
+                group.Ends.Select(end => group.WithEnds(new[] { end }));
+
+            var multiplexedAttributes = attributes.OfType<IrqAttribute>();
+            var result = new Dictionary<SingleOrMultiIrqEnd, List<IrqAttribute>>();
+            foreach(var multiplexedAttribute in multiplexedAttributes)
+            {
+                var sourcesAsArray = multiplexedAttribute.Sources!.SelectMany(SplitEnds).ToArray();
+                foreach(var attribute in multiplexedAttribute.Destinations)
+                {
+                    // Irq -> none removes all previous connections for that source
+                    if(attribute.DestinationPeripheral == null)
+                    {
+                        foreach(var source in sourcesAsArray)
+                        {
+                            if(result.TryGetValue(source, out var list))
+                            {
+                                list.Clear();
+                            }
+                        }
+                        continue;
+                    }
+                    var destinationsAsArray = attribute.Destinations.SelectMany(SplitEnds).ToArray();
+                    for(var i = 0; i < sourcesAsArray.Length; i++)
+                    {
+                        var source = sourcesAsArray[i];
+                        if(!result.TryGetValue(source, out var connections))
+                        {
+                            connections = [];
+                            result.Add(source, connections);
+                        }
+                        connections.Add(multiplexedAttribute.SingleAttributeWithInheritedPosition(source, attribute.DestinationPeripheral, destinationsAsArray[i]));
+                    }
+                }
+            }
+            return attributes.Except(multiplexedAttributes).Concat(result.Values.SelectMany(v => v)).ToArray();
+        }
+
         public IrqAttribute(IEnumerable<SingleOrMultiIrqEnd>? sources, IEnumerable<IrqDestinations> destinations)
         {
             Sources = sources;
