@@ -8,17 +8,19 @@
 using System.Collections.Generic;
 using System.Linq;
 
+#nullable enable
+
 namespace Antmicro.Renode.PlatformDescription.Syntax
 {
     public sealed class IrqAttribute : Attribute
     {
-        public IrqAttribute(IEnumerable<SingleOrMultiIrqEnd> sources, IEnumerable<IrqDestinations> destinations)
+        public IrqAttribute(IEnumerable<SingleOrMultiIrqEnd>? sources, IEnumerable<IrqDestinations> destinations)
         {
             Sources = sources;
             Destinations = destinations;
         }
 
-        public IrqAttribute SingleAttributeWithInheritedPosition(SingleOrMultiIrqEnd source, IrqReceiver destinationPeripheral, SingleOrMultiIrqEnd destination)
+        public IrqAttribute SingleAttributeWithInheritedPosition(SingleOrMultiIrqEnd source, IrqReceiver? destinationPeripheral, SingleOrMultiIrqEnd? destination)
         {
             // Shallow copy, points to the original Entry and StartPosition
             var copy = (IrqAttribute)MemberwiseClone();
@@ -51,11 +53,11 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
             return sourceOrEmpty;
         }
 
-        public IEnumerable<SingleOrMultiIrqEnd> Sources { get; private set; }
+        public IEnumerable<SingleOrMultiIrqEnd>? Sources { get; private set; }
 
         public IEnumerable<IrqDestinations> Destinations { get; private set; }
 
-        private static string PrettyPrintDestinations(IEnumerable<IrqDestinations> destinations)
+        private static string? PrettyPrintDestinations(IEnumerable<IrqDestinations> destinations)
         {
             if(destinations.Count() == 1)
             {
