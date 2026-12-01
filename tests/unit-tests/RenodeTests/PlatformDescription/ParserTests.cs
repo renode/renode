@@ -637,6 +637,30 @@ uart:
         }
 
         [Test]
+        public void ShouldParseEntryWithNamedIrqCollection()
+        {
+            var source = @"
+uart:
+    IRQs[0-2] -> pic@[8-10]";
+
+            var result = Grammar.Description(GetInputFromString(source));
+            Assert.IsTrue(result.WasSuccessful, result.ToString());
+
+            var entry = result.Value.Entries.Single();
+            var attribute = entry.Attributes.Cast<IrqAttribute>().Single();
+            var flattenedSources = attribute.Sources!.SelectMany(x => x.Ends).ToArray();
+            var flattenedDestinations = attribute.Destinations.ElementAt(0).Destinations.SelectMany(x => x.Ends).ToArray();
+
+            Assert.AreEqual(3, flattenedSources.Length);
+            for(var i = 0; i < flattenedSources.Length; i++)
+            {
+                Assert.AreEqual("IRQs", flattenedSources[i].PropertyName);
+                Assert.AreEqual(i, flattenedSources[i].Number);
+                Assert.AreEqual(8 + i, flattenedDestinations[i].Number);
+            }
+        }
+
+        [Test]
         public void ShouldParseEntryWithLocalIrqReceiver()
         {
             var source = @"

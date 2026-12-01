@@ -1278,7 +1278,7 @@ namespace Antmicro.Renode.PlatformDescription
                     if(end.PropertyName != null)
                     {
                         var gpioProperty = objectType.GetProperty(end.PropertyName);
-                        if(gpioProperty == null || gpioProperty.PropertyType != typeof(GPIO))
+                        if(end.IsIndexed || gpioProperty == null || gpioProperty.PropertyType != typeof(GPIO))
                         {
                             HandleError(ParsingError.IrqSourceDoesNotExist, source,
                                         string.Format("Property '{0}' does not exist in '{1}' or is not of the GPIO type.", end.PropertyName, objectType), true);

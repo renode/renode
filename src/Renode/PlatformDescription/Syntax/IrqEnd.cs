@@ -17,6 +17,11 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
             Number = number;
         }
 
+        public IrqEnd WithPropertyName(string propertyName)
+        {
+            return new IrqEnd(propertyName, Number) { IsIndexed = true };
+        }
+
         public override string ToString()
         {
             return string.Format("[IrqEnd: {0}]", ToShortString());
@@ -24,7 +29,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
 
         public string ToShortString()
         {
-            return PropertyName ?? Number.ToString();
+            return IsIndexed ? $"{PropertyName}[{Number}]" : PropertyName ?? Number.ToString();
         }
 
         public override bool Equals(object? obj)
@@ -34,17 +39,19 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
             {
                 return false;
             }
-            return PropertyName == other.PropertyName && Number == other.Number;
+            return PropertyName == other.PropertyName && Number == other.Number && IsIndexed == other.IsIndexed;
         }
 
         public override int GetHashCode()
         {
-            return (11 * 19 * (PropertyName ?? "").GetHashCode()) * 19 + Number.GetHashCode();
+            return System.HashCode.Combine(PropertyName, Number, IsIndexed);
         }
 
         public string? PropertyName { get; private set; }
 
         public int Number { get; private set; }
+
+        public bool IsIndexed { get; private set; }
 
         public static bool operator ==(IrqEnd? a, IrqEnd? b)
         {

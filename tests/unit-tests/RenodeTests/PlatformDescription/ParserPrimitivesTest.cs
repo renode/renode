@@ -14,6 +14,8 @@ using Sprache;
 
 using Range = Antmicro.Renode.Core.Range;
 
+#nullable enable
+
 namespace Antmicro.Renode.UnitTests.PlatformDescription
 {
     [TestFixture]
@@ -127,6 +129,23 @@ namespace Antmicro.Renode.UnitTests.PlatformDescription
             Assert.AreEqual(5, flattenedIrqSources[3].Number);
             Assert.AreEqual(6, flattenedIrqSources[4].Number);
             Assert.AreEqual("IRQ", flattenedIrqSources[5].PropertyName);
+        }
+
+        [Test]
+        public void ShouldParseNamedIrqCollection()
+        {
+            var source = new Input("IRQs[0-31]");
+            var result = Grammar.GetIrqEnd(true).End()(source);
+            Assert.IsTrue(result.WasSuccessful, result.Message);
+
+            var flattenedIrqSources = result.Value.Ends.ToArray();
+            Assert.AreEqual(32, flattenedIrqSources.Length);
+            for(var i = 0; i < flattenedIrqSources.Length; i++)
+            {
+                Assert.AreEqual("IRQs", flattenedIrqSources[i].PropertyName);
+                Assert.AreEqual(i, flattenedIrqSources[i].Number);
+                Assert.IsTrue(flattenedIrqSources[i].IsIndexed);
+            }
         }
 
         [Test]

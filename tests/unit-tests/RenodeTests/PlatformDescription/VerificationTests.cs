@@ -244,6 +244,20 @@ receiver: Antmicro.Renode.UnitTests.Mocks.MockReceiver";
             Assert.AreEqual(ParsingError.IrqSourceDoesNotExist, exception.Error);
         }
 
+        [TestCase("IRQ[0] -> receiver@4")]
+        [TestCase("IRQ[2-3] -> receiver@[4-5]")]
+        [TestCase("IRQs -> receiver@4")]
+        public void ShouldRejectWrongIrqSourceShape(string connection)
+        {
+            var source = $@"
+sender: GPIOPort.DesignWare_APB_GPIO
+    {connection}
+receiver: Antmicro.Renode.UnitTests.Mocks.MockReceiver";
+
+            var exception = Assert.Throws<ParsingException>(() => ProcessSource(source));
+            Assert.AreEqual(ParsingError.IrqSourceDoesNotExist, exception.Error);
+        }
+
         [Test]
         public void ShouldFailOnNumberIrqSourceNotBeingNumberedGpioOutput()
         {

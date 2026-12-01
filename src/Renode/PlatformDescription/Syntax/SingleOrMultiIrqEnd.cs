@@ -10,6 +10,8 @@ using System.Linq;
 
 using Sprache;
 
+#nullable enable
+
 namespace Antmicro.Renode.PlatformDescription.Syntax
 {
     // the class is there because we are not able to have position aware IEnumerable
@@ -35,12 +37,20 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
             return copy;
         }
 
+        public SingleOrMultiIrqEnd WithPropertyName(string propertyName)
+        {
+            // Shallow copy, points to the original Entry and StartPosition
+            var copy = (SingleOrMultiIrqEnd)MemberwiseClone();
+            copy.Ends = copy.Ends.Select(x => x.WithPropertyName(propertyName)).ToArray();
+            return copy;
+        }
+
         public override string ToString()
         {
             return PrettyPrintEnds(Ends);
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return obj is SingleOrMultiIrqEnd end && Enumerable.SequenceEqual(Ends, end.Ends);
         }
@@ -60,7 +70,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
             return Enumerable.Empty<object>();
         }
 
-        public Position StartPosition { get; private set; }
+        public Position? StartPosition { get; private set; }
 
         public int Length { get; private set; }
 

@@ -360,13 +360,25 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
 
         public static Parser<SingleOrMultiIrqEnd> GetIrqEnd(bool source)
         {
-            var result = IrqRange.Select(x => new SingleOrMultiIrqEnd(x.Select(y => new IrqEnd(null, y))))
-                                 .Or(HexadecimalInt.Or(DecimalInt).Select(x => new SingleOrMultiIrqEnd(new[] { new IrqEnd(null, x) })));
-            if(source)
+            var numeric = IrqRange
+                .Select(x => new SingleOrMultiIrqEnd(x.Select(y => new IrqEnd(null, y))))
+                .Or(HexadecimalInt.Or(DecimalInt)
+                    .Select(x => new SingleOrMultiIrqEnd(new[] { new IrqEnd(null, x) })));
+
+            if(!source)
             {
-                result = result.Or(Identifier.Select(x => new SingleOrMultiIrqEnd(new[] { new IrqEnd(x, 0) })));
+                return numeric.Positioned();
             }
-            return result.Positioned();
+
+            var named = Identifier.Select(x => new SingleOrMultiIrqEnd(new[] { new IrqEnd(x, 0) }));
+            var indexedNamed = from propertyName in Identifier
+                               from ends in GetIrqEnds(false)
+                               select new SingleOrMultiIrqEnd(ends.SelectMany(x => x.Ends)).WithPropertyName(propertyName);
+
+            return indexedNamed
+                .Or(named)
+                .Or(numeric)
+                .Positioned();
         }
 
         public static Parser<IEnumerable<SingleOrMultiIrqEnd>> GetIrqEnds(bool source)
