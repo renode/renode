@@ -11,11 +11,13 @@ using System.Reflection;
 
 using Sprache;
 
+#nullable enable
+
 namespace Antmicro.Renode.PlatformDescription.Syntax
 {
     public class Entry : IPositionAware<Entry>, IWithPosition, IScriptable
     {
-        public Entry(string variableName, StringWithPosition type, IEnumerable<RegistrationInfo> registrationInfo, IEnumerable<Attribute> attributes, bool isLocal, StringWithPosition alias)
+        public Entry(string variableName, StringWithPosition? type, IEnumerable<RegistrationInfo>? registrationInfo, IEnumerable<Attribute> attributes, bool isLocal, StringWithPosition? alias)
         {
             VariableName = variableName;
             baseVariableName = variableName;
@@ -57,11 +59,11 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
                 RegistrationInfos = entry.RegistrationInfos;
                 Alias = entry.Alias;
             }
-            if(entry.Attributes == null || Attributes == null)
+            if(Attributes == null)
             {
-                Attributes = Attributes ?? entry.Attributes;
+                Attributes = entry.Attributes;
             }
-            else
+            else if(entry.Attributes != null)
             {
                 var mergedAttributes = new List<Attribute>();
                 // add all ctor and property attributes we don't have in the second entry
@@ -78,7 +80,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
                 var theirPreinit = entry.Attributes.OfType<PreinitAttribute>().SingleOrDefault();
                 if(ourPreinit == null ^ theirPreinit == null)
                 {
-                    mergedAttributes.Add(ourPreinit ?? theirPreinit);
+                    mergedAttributes.Add((ourPreinit ?? theirPreinit)!);
                 }
                 else if(ourPreinit != null)
                 {
@@ -89,7 +91,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
                 var theirInit = entry.Attributes.OfType<InitAttribute>().SingleOrDefault();
                 if(ourInit == null ^ theirInit == null)
                 {
-                    mergedAttributes.Add(ourInit ?? theirInit);
+                    mergedAttributes.Add((ourInit ?? theirInit)!);
                 }
                 else if(ourInit != null)
                 {
@@ -100,7 +102,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
                 var theirReset = entry.Attributes.OfType<ResetAttribute>().SingleOrDefault();
                 if(ourReset == null ^ theirReset == null)
                 {
-                    mergedAttributes.Add(ourReset ?? theirReset);
+                    mergedAttributes.Add((ourReset ?? theirReset)!);
                 }
                 else if(ourReset != null)
                 {
@@ -119,7 +121,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
             Func<SingleOrMultiIrqEnd, IEnumerable<SingleOrMultiIrqEnd>> selector = x => x.Ends.Select(y => x.WithEnds(new[] { y }));
             foreach(var multiplexedAttribute in multiplexedAttributes)
             {
-                var sourcesAsArray = multiplexedAttribute.Sources.SelectMany(selector).ToArray();
+                var sourcesAsArray = multiplexedAttribute.Sources!.SelectMany(selector).ToArray();
                 foreach(var attribute in multiplexedAttribute.Destinations)
                 {
                     // Irq -> none removes all previous connections for that source
@@ -151,23 +153,23 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
 
         public string VariableName { get; private set; }
 
-        public StringWithPosition Type { get; private set; }
+        public StringWithPosition? Type { get; private set; }
 
-        public IEnumerable<RegistrationInfo> RegistrationInfos { get; private set; }
+        public IEnumerable<RegistrationInfo>? RegistrationInfos { get; private set; }
 
         public IEnumerable<Attribute> Attributes { get; private set; }
 
         public bool IsLocal { get; private set; }
 
-        public Position StartPosition { get; private set; }
+        public Position? StartPosition { get; private set; }
 
         public int Length { get; private set; }
 
-        public StringWithPosition Alias { get; private set; }
+        public StringWithPosition? Alias { get; private set; }
 
-        public ConstructorInfo Constructor { get; set; }
+        public ConstructorInfo? Constructor { get; set; }
 
-        public Variable Variable { get; set; }
+        public Variable? Variable { get; set; }
 
         private readonly string baseVariableName;
     }
