@@ -10,6 +10,8 @@ using System.Linq;
 
 using Sprache;
 
+#nullable enable
+
 // all elements of parse tree has to be located in this namespace
 // because SyntaxTreeHelper only visits objects of types located there
 namespace Antmicro.Renode.PlatformDescription.Syntax
@@ -125,7 +127,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
         public static readonly Parser<bool> FalseKeyword = MakeKeyword("false", false);
         public static readonly Parser<bool> FalseKeywordTitleCase = MakeKeyword("False", false);
 
-        public static readonly Parser<Value> NoneKeyword = MakeKeyword("none", (Value)null);
+        public static readonly Parser<Value?> NoneKeyword = MakeKeyword<Value?>("none", null);
 
         public static readonly Parser<EmptyValue> EmptyKeyword = MakeKeyword("empty", EmptyValue.Instance);
 
@@ -382,30 +384,24 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
              from localIndex in Parse.Char('#').Then(x => HexadecimalInt.Or(DecimalInt)).Select(y => (int?)y).Named("local index").XOptional()
              select new IrqReceiver(destinationName, localIndex.GetOrDefault())).Positioned();
 
-        public static readonly Parser<IrqDestinations> SimpleDestination =
+        public static readonly Parser<IrqDestinations> IrqDestination =
            (from destinationIdentifier in IrqReceiver
             from at in AtSign
-            from end in GetIrqEnd(false)
-            select new IrqDestinations(destinationIdentifier, new SingleOrMultiIrqEnd[] { end }));
-
-        public static readonly Parser<IrqDestinations> MultiDestination =
-           (from destinationIdentifier in IrqReceiver
-            from at in AtSign
-            from ends in GetIrqEnds(false)
+            from ends in GetIrqEnds(false).Or(GetIrqEnd(false).Select(x => new[] { x }))
             select new IrqDestinations(destinationIdentifier, ends));
 
         public static readonly Parser<IrqAttribute> SimpleIrqAttribute =
             (from source in GetIrqEnd(true).Select(x => new[] { x }).Optional()
              from arrow in RightArrow
-             from destination in SimpleDestination
-             from rest in MultiplexSign.XOptional().Then(x => SimpleDestination).XMany()
+             from destination in IrqDestination
+             from rest in MultiplexSign.XOptional().Then(x => IrqDestination).XMany()
              select new IrqAttribute(source.GetOrDefault(), new[] { destination }.Concat(rest)));
 
         public static readonly Parser<IrqAttribute> MultiIrqAttribute =
             (from sources in GetIrqEnds(true)
              from arrow in RightArrow
-             from destination in MultiDestination
-             from rest in MultiplexSign.XOptional().Then(x => MultiDestination).XMany()
+             from destination in IrqDestination
+             from rest in MultiplexSign.XOptional().Then(x => IrqDestination).XMany()
              select new IrqAttribute(sources, new[] { destination }.Concat(rest)));
 
         public static readonly Parser<IrqAttribute> NoneIrqAttribute =
@@ -462,7 +458,7 @@ namespace Antmicro.Renode.PlatformDescription.Syntax
         {
             public T GetOrDefault()
             {
-                return IsEmpty ? default(T) : Get();
+                return IsEmpty ? default(T)! : Get();
             }
 
             public abstract T Get();

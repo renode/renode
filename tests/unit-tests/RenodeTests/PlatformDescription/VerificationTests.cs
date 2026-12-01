@@ -218,12 +218,14 @@ sender: Antmicro.Renode.UnitTests.Mocks.MockIrqSender
             Assert.AreEqual(ParsingError.IrqDestinationIsNotIrqReceiver, exception.Error);
         }
 
-        [Test]
-        public void ShouldFailOnWrongIrqArity()
+        [TestCase("[Irq] -> receiver@[0,1]")]
+        [TestCase("-> receiver@[6,7]")]
+        [TestCase("Irq -> receiver@0 | receiver@[1,2]")]
+        public void ShouldFailOnWrongIrqArity(string connection)
         {
-            var source = @"
+            var source = $@"
 sender: Antmicro.Renode.UnitTests.Mocks.MockIrqSender
-    [Irq] -> receiver@[0,1]
+    {connection}
 receiver: Antmicro.Renode.UnitTests.Mocks.MockReceiver";
 
             var exception = Assert.Throws<ParsingException>(() => ProcessSource(source));
