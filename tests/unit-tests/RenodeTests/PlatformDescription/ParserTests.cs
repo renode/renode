@@ -16,6 +16,8 @@ using NUnit.Framework;
 
 using Sprache;
 
+#nullable enable
+
 namespace Antmicro.Renode.UnitTests.PlatformDescription
 {
     [TestFixture]
@@ -128,8 +130,9 @@ uart: @ sysbus";
             var entry = result.Value.Entries.Single();
             Assert.AreEqual("uart", entry.VariableName);
             Assert.IsNull(entry.Type);
-            Assert.AreEqual("sysbus", entry.RegistrationInfos.Single().Register.Value);
-            Assert.IsNull(entry.RegistrationInfos.Single().RegistrationPoint);
+            var registration = entry.RegistrationInfos!.Single();
+            Assert.AreEqual("sysbus", registration.Register.Value);
+            Assert.IsNull(registration.RegistrationPoint);
         }
 
         [Test]
@@ -143,8 +146,9 @@ uart: @ sysbus <0x2000A000, +0x1000>";
             var entry = result.Value.Entries.Single();
             Assert.AreEqual("uart", entry.VariableName);
             Assert.IsNull(entry.Type);
-            Assert.AreEqual("sysbus", entry.RegistrationInfos.Single().Register.Value);
-            Assert.AreEqual(0x2000A000.By(0x1000), ((RangeValue)entry.RegistrationInfos.Single().RegistrationPoint).ToRange());
+            var registration = entry.RegistrationInfos!.Single();
+            Assert.AreEqual("sysbus", registration.Register.Value);
+            Assert.AreEqual(0x2000A000.By(0x1000), ((RangeValue)registration.RegistrationPoint).ToRange());
         }
 
         [Test]
@@ -158,8 +162,9 @@ uart: @ sysbus ""something""";
             var entry = result.Value.Entries.Single();
             Assert.AreEqual("uart", entry.VariableName);
             Assert.IsNull(entry.Type);
-            Assert.AreEqual("sysbus", entry.RegistrationInfos.Single().Register.Value);
-            Assert.AreEqual("something", ((StringValue)entry.RegistrationInfos.Single().RegistrationPoint).Value);
+            var registration = entry.RegistrationInfos!.Single();
+            Assert.AreEqual("sysbus", registration.Register.Value);
+            Assert.AreEqual("something", ((StringValue)registration.RegistrationPoint).Value);
         }
 
         [Test]
@@ -192,7 +197,7 @@ uart: @{ sysbus 0x100;
             var entry = result.Value.Entries.Single();
             Assert.AreEqual("uart", entry.VariableName);
             Assert.IsNull(entry.Type);
-            var registrationInfos = entry.RegistrationInfos.ToArray();
+            var registrationInfos = entry.RegistrationInfos!.ToArray();
             Assert.AreEqual("sysbus", registrationInfos[0].Register.Value);
             Assert.AreEqual("0x100", ((NumericalValue)registrationInfos[0].RegistrationPoint).Value);
 
@@ -530,10 +535,10 @@ uart:
 
             var entry = result.Value.Entries.Single();
             var attributes = entry.Attributes.Cast<IrqAttribute>().ToArray();
-            Assert.AreEqual(1, attributes[0].Sources.Single().Ends.Single().Number);
+            Assert.AreEqual(1, attributes[0].Sources?.Single().Ends.Single().Number);
             Assert.AreEqual("pic", attributes[0].Destinations.ElementAt(0).DestinationPeripheral.Reference.Value);
             Assert.AreEqual(2, attributes[0].Destinations.ElementAt(0).Destinations.Single().Ends.Single().Number);
-            Assert.AreEqual("IRQ", attributes[1].Sources.Single().Ends.Single().PropertyName);
+            Assert.AreEqual("IRQ", attributes[1].Sources?.Single().Ends.Single().PropertyName);
             Assert.IsNull(attributes[2].Sources);
         }
 
@@ -552,7 +557,7 @@ uart:
             var entry = result.Value.Entries.Single();
             var attributes = entry.Attributes.Cast<IrqAttribute>().ToArray();
 
-            Assert.AreEqual(1, attributes[0].Sources.Single().Ends.Single().Number);
+            Assert.AreEqual(1, attributes[0].Sources?.Single().Ends.Single().Number);
             Assert.AreEqual(2, attributes[0].Destinations.ElementAt(0).Destinations.ElementAt(0).Ends.ElementAt(0).Number);
             Assert.AreEqual("pic", attributes[0].Destinations.ElementAt(0).DestinationPeripheral.Reference.Value);
             Assert.AreEqual(3, attributes[0].Destinations.ElementAt(1).Destinations.ElementAt(0).Ends.ElementAt(0).Number);
@@ -564,7 +569,7 @@ uart:
             Assert.AreEqual(5, attributes[1].Destinations.ElementAt(1).Destinations.ElementAt(0).Ends.ElementAt(0).Number);
             Assert.AreEqual("pic3", attributes[1].Destinations.ElementAt(1).DestinationPeripheral.Reference.Value);
 
-            Assert.AreEqual("IRQ", attributes[2].Sources.ElementAt(0).Ends.ElementAt(0).PropertyName);
+            Assert.AreEqual("IRQ", attributes[2].Sources?.ElementAt(0).Ends.ElementAt(0).PropertyName);
             Assert.AreEqual(4, attributes[2].Destinations.Count());
         }
 
@@ -581,7 +586,7 @@ uart:
             var entry = result.Value.Entries.Single();
             var attribute = entry.Attributes.Cast<IrqAttribute>().Single();
 
-            var flattenedSources = attribute.Sources.SelectMany(x => x.Ends).ToArray();
+            var flattenedSources = attribute.Sources!.SelectMany(x => x.Ends).ToArray();
             Assert.AreEqual(1, flattenedSources[0].Number);
             Assert.AreEqual(2, flattenedSources[1].Number);
             Assert.AreEqual("IRQ", flattenedSources[2].PropertyName);
@@ -618,7 +623,7 @@ uart:
 
             var entry = result.Value.Entries.Single();
             var attribute = entry.Attributes.Cast<IrqAttribute>().Single();
-            var flattenedSources = attribute.Sources.SelectMany(x => x.Ends).ToArray();
+            var flattenedSources = attribute.Sources!.SelectMany(x => x.Ends).ToArray();
             var flattenedDestinations = attribute.Destinations.ElementAt(0).Destinations.SelectMany(x => x.Ends).ToArray();
             Assert.AreEqual(1, flattenedSources[0].Number);
             Assert.AreEqual(2, flattenedSources[1].Number);
@@ -643,7 +648,7 @@ uart:
 
             var entry = result.Value.Entries.Single();
             var attribute = entry.Attributes.OfType<IrqAttribute>().Single();
-            Assert.AreEqual(1, attribute.Sources.Single().Ends.Single().Number);
+            Assert.AreEqual(1, attribute.Sources?.Single().Ends.Single().Number);
             Assert.AreEqual("something", attribute.Destinations.ElementAt(0).DestinationPeripheral.Reference.Value);
             Assert.AreEqual(3, attribute.Destinations.ElementAt(0).DestinationPeripheral.LocalIndex);
             Assert.AreEqual(2, attribute.Destinations.ElementAt(0).Destinations.Single().Ends.Single().Number);
@@ -809,7 +814,7 @@ device: SomeDevice";
             Assert.AreEqual("other_file", usingEntry.Path.Value);
             var entry = result.Value.Entries.First();
             Assert.AreEqual("device", entry.VariableName);
-            Assert.AreEqual("SomeDevice", entry.Type.Value);
+            Assert.AreEqual("SomeDevice", entry.Type?.Value);
         }
 
         [Test]
