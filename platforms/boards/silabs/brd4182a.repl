@@ -9,9 +9,11 @@ gpioPort:
     51 -> led1@0
 
 button0: Miscellaneous.Button @ gpioPort 16  // PB00
+    invert: true
     -> gpioPort@16
 
 button1: Miscellaneous.Button @ gpioPort 17  // PB01
+    invert: true
     -> gpioPort@17
 
 sram:
