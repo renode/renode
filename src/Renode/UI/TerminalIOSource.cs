@@ -92,7 +92,7 @@ namespace Antmicro.Renode.UI
 
             public void Log(string format, params object[] args)
             {
-                Logger.LogAs(terminal, LogLevel.Warning, format, args);
+                Logger.LogAs(terminal, LogLevel.Warning, $"{string.Format(format, args)}");
             }
 
             private readonly Terminal terminal;
