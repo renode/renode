@@ -153,10 +153,26 @@ public:
         return get_handle<renode_bus_context_t>("get the system bus", renode_get_sysbus, machine.get());
     }
 
-    //  Starts the emulation, which then runs freely until the host quits.
+    bool reset_machine()
+    {
+        return check("reset the machine", renode_reset_machine(machine.get()));
+    }
+
+    bool register_machine_reset_callback(void *user_data, renode_machine_reset_callback_t callback)
+    {
+        return check("register the machine reset callback",
+                     renode_register_machine_reset_callback(machine.get(), user_data, callback));
+    }
+
+    //  Starts the emulation, which then runs freely until the host pauses it or quits.
     bool start()
     {
         return check("start the emulation", renode_start(renode));
+    }
+
+    bool pause()
+    {
+        return check("pause the emulation", renode_pause(renode));
     }
 
     //  Sets the virtual time between the synchronization points of the emulation.
@@ -177,6 +193,11 @@ public:
             return false;
         }
         return check("run the emulation", renode_run_for(renode, time));
+    }
+
+    bool get_current_time(renode_time_t &time)
+    {
+        return check("get the current time", renode_get_current_time(renode, &time));
     }
 
     bool register_custom_command_callback(void *user_data, renode_custom_command_callback_t callback)

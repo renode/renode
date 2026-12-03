@@ -76,7 +76,8 @@ Run Guest Program With Native Host
     ...                             cpu AssembleBlock 0x40000000 """
     ...                             ${program}
     ...                             """ triple="arm64"
-    ...                             cpu PC 0x40000000
+    ...                             macro reset "cpu PC 0x40000000"
+    ...                             runMacro $reset
     ${script_path}=                 Set Variable  ${build_dir}/${suite}.resc
     Create File                     ${script_path}  ${script}
 
