@@ -20,6 +20,9 @@ Boot Linux And Login
     Wait For Prompt On Uart         buildroot login:                                 testerId=${testerId}  timeout=50
     Write Line To Uart              root                                             testerId=${testerId}
     Wait For Prompt On Uart         ${LINUX_PROMPT}                                  testerId=${testerId}
+    # Suppress messages from kernel space; don't wait for echo because a kernel log might be printed in the middle of writing.
+    Write Line To Uart              echo 0 > /proc/sys/kernel/printk                 testerId=${testerId}  waitForEcho=false
+    Wait For Prompt On Uart         ${LINUX_PROMPT}                                  testerId=${testerId}
 
 Check Exit Code
     [Arguments]                     ${testerId}=0

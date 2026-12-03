@@ -132,9 +132,6 @@ Should Detect I2C Peripherals
     Boot U-Boot And Launch Linux
     Boot Linux And Login
 
-    # Suppress messages from the kernel space
-    Execute Linux Command           echo 0 > /proc/sys/kernel/printk
-
     Write Line To Uart              i2cdetect -yar 1
     Wait For Line On Uart           10: 10 --
     Wait For Prompt On Uart         ${LINUX_PROMPT}
@@ -149,9 +146,6 @@ Should Communicate With I2C Echo Peripheral
     Boot U-Boot And Launch Linux
     Boot Linux And Login
 
-    # Suppress messages from the kernel space
-    Execute Linux Command           echo 0 > /proc/sys/kernel/printk
-
     Write Line To Uart              i2ctransfer -ya 1 w3@${I2C_ECHO_ADDRESS} 0x01 0x23 0x45 r2
     Wait For Line On Uart           0x01 0x23
     Wait For Prompt On Uart         ${LINUX_PROMPT}
@@ -165,9 +159,6 @@ Should Communicate With I2C Echo Peripheral From 32-Bit Userspace On 64-Bit Kern
 
     Boot U-Boot And Launch Linux
     Boot Linux And Login            smp_count=1
-
-    # Suppress messages from the kernel space
-    Execute Linux Command           echo 0 > /proc/sys/kernel/printk
 
     ${log}=                         Allocate Temporary File
     # Linux is booted with `nr_cpus=1` to guarantee that i2ctransfer will be executed on apu0
@@ -213,9 +204,6 @@ Should Support RTC
     Boot U-Boot And Launch Linux
     Boot Linux And Login
 
-    # Suppress messages from the kernel space
-    Execute Linux Command           echo 0 > /proc/sys/kernel/printk
-
     Write Line To Uart              date; hwclock
     ${d}=                           Wait For Line On Uart  Thu Jan${SPACE*2}1 00:00:(\\d+) UTC 1970  treatAsRegex=true
     ${h}=                           Wait For Line On Uart  Thu Jan${SPACE*2}1 00:00:(\\d+) 1970${SPACE*2}0.000000 seconds  treatAsRegex=true
@@ -232,9 +220,6 @@ Should Display Output on GPIO
 
     Boot U-Boot And Launch Linux
     Boot Linux And Login
-
-    # Suppress messages from the kernel space
-    Execute Linux Command           echo 0 > /proc/sys/kernel/printk
 
     Write Line To Uart              echo none > /sys/class/leds/heartbeat/trigger
     Write Line To Uart              echo 1 > /sys/class/leds/heartbeat/brightness
