@@ -287,6 +287,7 @@ def try_get_category(platform):
         "zynqmp-zcu102-revB":   "ZYNQ",
         "zynqmp-zcu104":   "ZYNQ",
         "zynqmp-zcu106-vcu":    "ZYNQ",
+        "em32f967":   "ELAN",
     }
 
     if platform.get_name() not in mapping:

@@ -1,0 +1,19 @@
+:name: EM32F967
+:description: Runs Zephyr on the EM32F967 platform.
+
+using sysbus
+$name?="em32f967"
+mach create $name
+
+machine LoadPlatformDescription @platforms/boards/em32f967.repl
+
+$bin?=@https://dl.antmicro.com/projects/renode/em32f967--zephyr-shell_spi_irq.elf-s_994520-d9fd9eae19fb8ff4319d026bad30f9a0e58c361e
+
+showAnalyzer uart1
+
+macro reset
+"""
+    sysbus LoadELF $bin
+"""
+
+runMacro $reset
