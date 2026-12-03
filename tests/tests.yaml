@@ -213,6 +213,7 @@
 - tests/unit-tests/zephyr-mode.robot
 - tests/unit-tests/zephyr-ram-console.robot
 - tests/unit-tests/array_memory.robot
+- tests/unit-tests/access_modes.robot
 - tests/unit-tests/riscv-zbb-extension.robot
 - tests/unit-tests/register-read-caching.robot
 - tests/unit-tests/symbols.robot
