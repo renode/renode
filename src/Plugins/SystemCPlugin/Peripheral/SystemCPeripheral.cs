@@ -487,7 +487,10 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     return;
                 }
 
-                HandleBackwardMessage(message);
+                lock(initiators)
+                {
+                    HandleBackwardMessage(message);
+                }
             }
         }
 
