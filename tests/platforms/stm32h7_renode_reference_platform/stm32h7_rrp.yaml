@@ -1,0 +1,12 @@
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_can.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_date.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_device.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_devmem.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_flashstore.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_hwinfo.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_i2c.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_kernel.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_led.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_net.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_potentiometer.robot
+- tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_sensor.robot
