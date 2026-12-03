@@ -487,137 +487,142 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     return;
                 }
 
-                var initiatorId = message.InitiatorId;
+                HandleBackwardMessage(message);
+            }
+        }
 
-                ICPU context = null;
-                if(initiators.TryGetValue(initiatorId, out var initiator))
+        private void HandleBackwardMessage(RenodeMessage message)
+        {
+            var initiatorId = message.InitiatorId;
+
+            ICPU context = null;
+            if(initiators.TryGetValue(initiatorId, out var initiator))
+            {
+                context = initiator.Cpu;
+            }
+
+            switch(message.ActionId)
+            {
+            case RenodeAction.Init:
+                SetupTimesync();
+                var timesyncResponse = new RenodeMessage(RenodeAction.Init, 0, 0, 0, 0, (ulong)timeSyncPeriodUS);
+                SendBackwardResponse(timesyncResponse);
+                break;
+            case RenodeAction.GPIOWrite:
+                var gpioNumber = (int)message.Address;
+                var isSet = message.Payload == 1;
+                HandleGpioWrite(gpioNumber, isSet, initiatorId);
+                SendBackwardResponse(message);
+                this.NoisyLog("SystemC-triggered GPIO {0}, value {1}", gpioNumber, isSet);
+                break;
+            case RenodeAction.Write:
+                bool writeToSharedMem = false;
+                if(message.IsSystemBusConnection())
                 {
-                    context = initiator.Cpu;
+                    var targetMem = sysbus.FindMemory(message.Address, context);
+                    if(targetMem != null)
+                    {
+                        writeToSharedMem = targetMem.Peripheral.UsingSharedMemory;
+                    }
+                    switch(message.DataLength)
+                    {
+                    case 1:
+                        sysbus.WriteByte(message.Address, (byte)message.Payload, context);
+                        break;
+                    case 2:
+                        sysbus.WriteWord(message.Address, (ushort)message.Payload, context);
+                        break;
+                    case 4:
+                        sysbus.WriteDoubleWord(message.Address, (uint)message.Payload, context);
+                        break;
+                    case 8:
+                        sysbus.WriteQuadWord(message.Address, message.Payload, context);
+                        break;
+                    default:
+                        this.Log(LogLevel.Error, "SystemC integration error - invalid data length {0} sent through backward connection from the SystemC process.", message.DataLength);
+                        break;
+                    }
                 }
-
-                switch(message.ActionId)
+                else
                 {
-                case RenodeAction.Init:
-                    SetupTimesync();
-                    var timesyncResponse = new RenodeMessage(RenodeAction.Init, 0, 0, 0, 0, (ulong)timeSyncPeriodUS);
-                    SendBackwardResponse(timesyncResponse);
-                    break;
-                case RenodeAction.GPIOWrite:
-                    var gpioNumber = (int)message.Address;
-                    var isSet = message.Payload == 1;
-                    HandleGpioWrite(gpioNumber, isSet, initiatorId);
-                    SendBackwardResponse(message);
-                    this.NoisyLog("SystemC-triggered GPIO {0}, value {1}", gpioNumber, isSet);
-                    break;
-                case RenodeAction.Write:
-                    bool writeToSharedMem = false;
-                    if(message.IsSystemBusConnection())
-                    {
-                        var targetMem = sysbus.FindMemory(message.Address, context);
-                        if(targetMem != null)
-                        {
-                            writeToSharedMem = targetMem.Peripheral.UsingSharedMemory;
-                        }
-                        switch(message.DataLength)
-                        {
-                        case 1:
-                            sysbus.WriteByte(message.Address, (byte)message.Payload, context);
-                            break;
-                        case 2:
-                            sysbus.WriteWord(message.Address, (ushort)message.Payload, context);
-                            break;
-                        case 4:
-                            sysbus.WriteDoubleWord(message.Address, (uint)message.Payload, context);
-                            break;
-                        case 8:
-                            sysbus.WriteQuadWord(message.Address, message.Payload, context);
-                            break;
-                        default:
-                            this.Log(LogLevel.Error, "SystemC integration error - invalid data length {0} sent through backward connection from the SystemC process.", message.DataLength);
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        directAccessPeripherals[message.GetDirectConnectionIndex()].WriteDirect(
-                                message.DataLength, (long)message.Address, message.Payload, message.ConnectionIndex);
-                    }
-                    var writeResponseMessage = new RenodeMessage(message.ActionId, message.DataLength,
-                            writeToSharedMem ? (byte)RenodeMessage.DMIAllowed : (byte)RenodeMessage.DMINotAllowed, initiatorId, message.Address, message.Payload);
-                    SendBackwardResponse(writeResponseMessage);
-                    break;
-                case RenodeAction.Read:
-                    ulong payload = 0;
-                    bool readFromSharedMem = false;
-                    if(message.IsSystemBusConnection())
-                    {
-                        var targetMem = sysbus.FindMemory(message.Address, context);
-                        if(targetMem != null)
-                        {
-                            readFromSharedMem = targetMem.Peripheral.UsingSharedMemory;
-                        }
-                        switch(message.DataLength)
-                        {
-                        case 1:
-                            payload = (ulong)sysbus.ReadByte(message.Address, context);
-                            break;
-                        case 2:
-                            payload = (ulong)sysbus.ReadWord(message.Address, context);
-                            break;
-                        case 4:
-                            payload = (ulong)sysbus.ReadDoubleWord(message.Address, context);
-                            break;
-                        case 8:
-                            payload = (ulong)sysbus.ReadQuadWord(message.Address, context);
-                            break;
-                        default:
-                            this.Log(LogLevel.Error, "SystemC integration error - invalid data length {0} sent through backward connection from the SystemC process.", message.DataLength);
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        payload = directAccessPeripherals[message.GetDirectConnectionIndex()].ReadDirect(message.DataLength, (long)message.Address, message.ConnectionIndex);
-                    }
-                    var readResponseMessage = new RenodeMessage(message.ActionId, message.DataLength,
-                            readFromSharedMem ? (byte)RenodeMessage.DMIAllowed : (byte)RenodeMessage.DMINotAllowed, initiatorId, message.Address, payload);
-
-                    SendBackwardResponse(readResponseMessage);
-                    break;
-                case RenodeAction.DMIReq:
-                    var targetMemory = sysbus.FindMemory(message.Address, context);
-                    var mapping = targetMemory?.GetFileMappingParameters(message.Address);
-                    DMIMessage responseDMIMessage;
-                    if(mapping == null)
-                    {
-                        responseDMIMessage = new DMIMessage(
-                            message.ActionId,
-                            RenodeMessage.DMINotAllowed,
-                            new FileMappingParameters(0, 0, 0, "", IntPtr.Zero)
-                        );
-                    }
-                    else
-                    {
-                        responseDMIMessage = new DMIMessage(
-                            message.ActionId,
-                            RenodeMessage.DMIAllowed,
-                            mapping.Value
-                        );
-                    }
-                    SendBackwardResponseDmi(responseDMIMessage);
-                    break;
-                case RenodeAction.InvalidateTBs:
-                    TryToInvalidateTBs(message.Address, message.Payload);
-                    SendBackwardResponse(message);
-                    break;
-                case RenodeAction.InvalidateDmiRange:
-                    InvalidateDmiRegion(message.Address, message.Payload, initiatorId);
-                    SendBackwardResponse(message);
-                    break;
-                default:
-                    OnUnhandledRenodeMessage(message);
-                    break;
+                    directAccessPeripherals[message.GetDirectConnectionIndex()].WriteDirect(
+                            message.DataLength, (long)message.Address, message.Payload, message.ConnectionIndex);
                 }
+                var writeResponseMessage = new RenodeMessage(message.ActionId, message.DataLength,
+                        writeToSharedMem ? (byte)RenodeMessage.DMIAllowed : (byte)RenodeMessage.DMINotAllowed, initiatorId, message.Address, message.Payload);
+                SendBackwardResponse(writeResponseMessage);
+                break;
+            case RenodeAction.Read:
+                ulong payload = 0;
+                bool readFromSharedMem = false;
+                if(message.IsSystemBusConnection())
+                {
+                    var targetMem = sysbus.FindMemory(message.Address, context);
+                    if(targetMem != null)
+                    {
+                        readFromSharedMem = targetMem.Peripheral.UsingSharedMemory;
+                    }
+                    switch(message.DataLength)
+                    {
+                    case 1:
+                        payload = (ulong)sysbus.ReadByte(message.Address, context);
+                        break;
+                    case 2:
+                        payload = (ulong)sysbus.ReadWord(message.Address, context);
+                        break;
+                    case 4:
+                        payload = (ulong)sysbus.ReadDoubleWord(message.Address, context);
+                        break;
+                    case 8:
+                        payload = (ulong)sysbus.ReadQuadWord(message.Address, context);
+                        break;
+                    default:
+                        this.Log(LogLevel.Error, "SystemC integration error - invalid data length {0} sent through backward connection from the SystemC process.", message.DataLength);
+                        break;
+                    }
+                }
+                else
+                {
+                    payload = directAccessPeripherals[message.GetDirectConnectionIndex()].ReadDirect(message.DataLength, (long)message.Address, message.ConnectionIndex);
+                }
+                var readResponseMessage = new RenodeMessage(message.ActionId, message.DataLength,
+                        readFromSharedMem ? (byte)RenodeMessage.DMIAllowed : (byte)RenodeMessage.DMINotAllowed, initiatorId, message.Address, payload);
+
+                SendBackwardResponse(readResponseMessage);
+                break;
+            case RenodeAction.DMIReq:
+                var targetMemory = sysbus.FindMemory(message.Address, context);
+                var mapping = targetMemory?.GetFileMappingParameters(message.Address);
+                DMIMessage responseDMIMessage;
+                if(mapping == null)
+                {
+                    responseDMIMessage = new DMIMessage(
+                        message.ActionId,
+                        RenodeMessage.DMINotAllowed,
+                        new FileMappingParameters(0, 0, 0, "", IntPtr.Zero)
+                    );
+                }
+                else
+                {
+                    responseDMIMessage = new DMIMessage(
+                        message.ActionId,
+                        RenodeMessage.DMIAllowed,
+                        mapping.Value
+                    );
+                }
+                SendBackwardResponseDmi(responseDMIMessage);
+                break;
+            case RenodeAction.InvalidateTBs:
+                TryToInvalidateTBs(message.Address, message.Payload);
+                SendBackwardResponse(message);
+                break;
+            case RenodeAction.InvalidateDmiRange:
+                InvalidateDmiRegion(message.Address, message.Payload, initiatorId);
+                SendBackwardResponse(message);
+                break;
+            default:
+                OnUnhandledRenodeMessage(message);
+                break;
             }
         }
 
