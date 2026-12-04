@@ -26,11 +26,9 @@ constexpr uint64_t access_request_address = 0x40100008;
 constexpr uint64_t marker_address = 0x40100010;
 
 //  The host's connection to Renode and the handles that the scenarios use.
-//  Each operation reports its own errors. The operations that a scenario
-//  can't go on without also throw `operation_failed`, which ends the scenario.
 class cpu_host {
 public:
-    bool connect(const char *script_path)
+    void connect(const char *script_path)
     {
         const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) {
             store_little_endian(data, size, 0);
@@ -41,59 +39,61 @@ public:
         const auto on_write = [this](uint64_t, const uint8_t *, uint32_t) {
             return check("set the PC", renode_set_cpu_pc(cpu.get(), marker_routine_address));
         };
-        if(!control.connect(script_path, machine_name, peripheral_name, on_read, on_write)) {
-            return false;
-        }
+        control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
 
         cpu = control.get_cpu(cpu_name);
         bus = control.get_sysbus();
-        return cpu && bus;
     }
 
     void run()
     {
-        require_success(control.run_for(1ms));
+        control.run_for(1ms);
     }
 
     bool has_cpu(const char *name)
     {
-        return control.get_cpu(name) != nullptr;
+        try {
+            control.get_cpu(name);
+            return true;
+        } catch(const operation_failed &) {
+            return false;
+        }
     }
 
     uint64_t get_pc()
     {
         uint64_t pc = 0;
-        require_success(check("get the PC", renode_get_cpu_pc(cpu.get(), &pc)));
+        require_success("get the PC", renode_get_cpu_pc(cpu.get(), &pc));
         return pc;
     }
 
     void set_pc(uint64_t pc)
     {
-        require_success(check("set the PC", renode_set_cpu_pc(cpu.get(), pc)));
+        require_success("set the PC", renode_set_cpu_pc(cpu.get(), pc));
     }
 
     bool is_halted()
     {
         bool halted = false;
-        require_success(check("get the halted state", renode_is_cpu_halted(cpu.get(), &halted)));
+        require_success("get the halted state", renode_is_cpu_halted(cpu.get(), &halted));
         return halted;
     }
 
     void set_halted(bool halted)
     {
-        require_success(check("set the halted state", renode_set_cpu_halted(cpu.get(), halted)));
+        require_success("set the halted state", renode_set_cpu_halted(cpu.get(), halted));
     }
 
     uint64_t read_quad(uint64_t address)
     {
         uint64_t value = 0;
-        require_success(check("read the memory", renode_sysbus_read(bus.get(), address, AW_QUAD_WORD, &value, 1)));
+        require_success("read the memory", renode_sysbus_read(bus.get(), address, AW_QUAD_WORD, &value, 1));
         return value;
     }
 
     void write_quad(uint64_t address, uint64_t value)
     {
-        require_success(check("write the memory", renode_sysbus_write(bus.get(), address, AW_QUAD_WORD, &value, 1)));
+        require_success("write the memory", renode_sysbus_write(bus.get(), address, AW_QUAD_WORD, &value, 1));
     }
 
 private:

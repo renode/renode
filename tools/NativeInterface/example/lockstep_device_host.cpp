@@ -1,7 +1,5 @@
 #include <chrono>
-#include <cinttypes>
 #include <cstdint>
-#include <cstdio>
 
 #include "native_host.hpp"
 
@@ -46,31 +44,18 @@ int main(int argc, char *argv[])
 {
     dut_state state;
     external_control control;
-
-    if(!check_usage(argc, argv)) {
-        return exit_setup_error;
-    }
-
     const auto on_write = [&state](auto... access) { return dut_write(state, access...); };
-    if(!control.connect(argv[1], machine_name, peripheral_name, dut_read, on_write)) {
-        return exit_setup_error;
-    }
 
-    state.bus = control.get_sysbus();
-    if(!state.bus) {
-        return exit_setup_error;
-    }
-
-    while(!state.result.reported()) {
-        if(!control.run_for(1ms)) {
-            return exit_runtime_error;
+    const auto set_up = [&] {
+        control.connect(argv[1], machine_name, peripheral_name, dut_read, on_write);
+        state.bus = control.get_sysbus();
+    };
+    const auto test = [&] {
+        while(!state.result.reported()) {
+            control.run_for(1ms);
         }
-    }
 
-    const uint64_t result = state.result.wait();
-    if(result != test_passed) {
-        std::fprintf(stderr, "the guest reported result 0x%" PRIx64 "\n", result);
-        return exit_mismatch;
-    }
-    return exit_pass;
+        state.result.wait_for_pass();
+    };
+    return run_test(argc, argv, set_up, test);
 }

@@ -1,8 +1,6 @@
 #include <atomic>
 #include <chrono>
-#include <cinttypes>
 #include <cstdint>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -53,29 +51,15 @@ int main(int argc, char *argv[])
         return true;
     };
 
-    if(!check_usage(argc, argv)) {
-        return exit_setup_error;
-    }
-    if(!control.connect(argv[1], machine_name, peripheral_name, on_read, on_write)) {
-        return exit_setup_error;
-    }
-    if(!control.register_custom_command_callback(reply, answer)) {
-        return exit_setup_error;
-    }
+    const auto set_up = [&] {
+        control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
+        control.register_custom_command_callback(reply, answer);
+        control.run_monitor_command(add_hook);
+    };
+    const auto test = [&] {
+        control.run_for(1ms);
 
-    std::string output;
-    if(!control.run_monitor_command(add_hook, output)) {
-        return exit_setup_error;
-    }
-
-    if(!control.run_for(1ms)) {
-        return exit_runtime_error;
-    }
-
-    if(result != test_passed) {
-        std::fprintf(stderr, "the hook should have reported result 0x%" PRIx64 ", but it reported 0x%" PRIx64 "\n", test_passed,
-                     result.load());
-        return exit_mismatch;
-    }
-    return exit_pass;
+        expect(result == test_passed, "the hook should have reported a pass, but it reported " + std::to_string(result.load()));
+    };
+    return run_test(argc, argv, set_up, test);
 }

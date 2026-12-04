@@ -29,11 +29,9 @@ struct reset_report {
 };
 
 //  The host's connection to Renode and the handles that the scenarios use.
-//  Each operation reports its own errors. The operations that a scenario
-//  can't go on without also throw `operation_failed`, which ends the scenario.
 class machine_host {
 public:
-    bool connect(const char *script_path)
+    void connect(const char *script_path)
     {
         const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) {
             store_little_endian(data, size, 0);
@@ -41,38 +39,42 @@ public:
         };
         //  Resets the machine during the guest's write, which only the reset-from-access scenario requests.
         //  Returns whether it succeeded, because Renode calls it and an exception can't pass through Renode.
-        const auto on_write = [this](uint64_t, const uint8_t *, uint32_t) { return control.reset_machine(); };
-        if(!control.connect(script_path, machine_name, peripheral_name, on_read, on_write)) {
-            return false;
-        }
+        const auto on_write = [this](uint64_t, const uint8_t *, uint32_t) {
+            try {
+                control.reset_machine();
+                return true;
+            } catch(const operation_failed &) {
+                return false;
+            }
+        };
+        control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
 
         bus = control.get_sysbus();
-        return bus != nullptr;
     }
 
     void run()
     {
-        require_success(control.run_for(1ms));
+        control.run_for(1ms);
     }
 
     void start()
     {
-        require_success(control.start());
+        control.start();
     }
 
     void pause()
     {
-        require_success(control.pause());
+        control.pause();
     }
 
     void reset()
     {
-        require_success(control.reset_machine());
+        control.reset_machine();
     }
 
     void register_reset_callback()
     {
-        require_success(control.register_machine_reset_callback(this, report_reset));
+        control.register_machine_reset_callback(this, report_reset);
     }
 
     int reset_count() const
@@ -87,38 +89,32 @@ public:
 
     renode_time_t current_time()
     {
-        renode_time_t time = 0;
-        require_success(control.get_current_time(time));
-        return time;
+        return control.get_current_time();
     }
 
     uint64_t read_quad(uint64_t address)
     {
         uint64_t value = 0;
-        require_success(try_read_quad(address, value));
+        require_success("read the memory", renode_sysbus_read(bus.get(), address, AW_QUAD_WORD, &value, 1));
         return value;
     }
 
     void write_quad(uint64_t address, uint64_t value)
     {
-        require_success(check("write the memory", renode_sysbus_write(bus.get(), address, AW_QUAD_WORD, &value, 1)));
+        require_success("write the memory", renode_sysbus_write(bus.get(), address, AW_QUAD_WORD, &value, 1));
     }
 
 private:
-    bool try_read_quad(uint64_t address, uint64_t &value)
-    {
-        return check("read the memory", renode_sysbus_read(bus.get(), address, AW_QUAD_WORD, &value, 1));
-    }
-
     //  Renode calls it during the reset, while the machine is paused, so the
     //  start count that it reads shows whether the guest has started again.
     static void report_reset(void *user_data, renode_time_t *timestamp)
     {
         auto &host = *static_cast<machine_host *>(user_data);
         host.last_report = { *timestamp, 0 };
-        //  Reads the count with `try_read_quad`, because an exception can't pass through
-        //  Renode. A failed read leaves it at 0, which fails each scenario that checks it.
-        host.try_read_quad(start_count_address, host.last_report.start_count);
+        //  Reads the count with `check`, because an exception can't pass through Renode.
+        //  A failed read leaves it at 0, which fails each scenario that checks it.
+        check("read the memory",
+              renode_sysbus_read(host.bus.get(), start_count_address, AW_QUAD_WORD, &host.last_report.start_count, 1));
         //  Counts the report last, because Renode can call this on its own thread,
         //  and a scenario reads the report only after it sees the count change.
         host.reports++;

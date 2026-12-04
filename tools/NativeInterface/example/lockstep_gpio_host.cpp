@@ -1,7 +1,6 @@
 #include <atomic>
 #include <chrono>
-#include <cstdint>
-#include <cstdio>
+#include <string>
 
 #include "native_host.hpp"
 
@@ -38,44 +37,28 @@ int main(int argc, char *argv[])
 {
     std::atomic<bool> output_state = false;
     external_control control;
+    handle<renode_gpio_t> gpio;
 
-    if(!check_usage(argc, argv)) {
-        return exit_setup_error;
-    }
-    if(!control.connect(argv[1], machine_name) || !control.set_quantum(step_duration)) {
-        return exit_setup_error;
-    }
+    const auto set_up = [&] {
+        control.connect(argv[1], machine_name);
+        control.set_quantum(step_duration);
+        gpio = control.get_gpio(gpio_peripheral_name);
+        require_success("register the GPIO output callback", renode_register_gpio_state_change_callback(
+                                                                 gpio.get(), gpio_output, &output_state, on_gpio_output_change));
+    };
+    const auto test = [&] {
+        for(int step = 0; step < step_count; step++) {
+            //  The input toggles in every step, so that every step changes the output. A state
+            //  change callback that arrived a step late would leave the previous state, which the
+            //  check catches.
+            const bool input_state = step % 2 == 0;
+            require_success("set the GPIO input", renode_set_gpio_state(gpio.get(), gpio_input, input_state));
 
-    const auto gpio = control.get_gpio(gpio_peripheral_name);
-    if(!gpio) {
-        return exit_setup_error;
-    }
+            control.run_for(step_duration);
 
-    if(!check("register the GPIO output callback",
-              renode_register_gpio_state_change_callback(gpio.get(), gpio_output, &output_state, on_gpio_output_change))) {
-        return exit_setup_error;
-    }
-
-    for(int step = 0; step < step_count; step++) {
-        //  The input toggles in every step, so that every step changes the output. A state
-        //  change callback that arrived a step late would leave the previous state, which the
-        //  check catches.
-        const bool input_state = step % 2 == 0;
-        if(!check("set the GPIO input", renode_set_gpio_state(gpio.get(), gpio_input, input_state))) {
-            return exit_runtime_error;
+            expect(output_state == input_state,
+                   "the GPIO output should have followed the input in step " + std::to_string(step) + ", but it did not");
         }
-
-        if(!control.run_for(step_duration)) {
-            return exit_runtime_error;
-        }
-
-        const bool reported_output_state = output_state;
-        if(reported_output_state != input_state) {
-            std::fprintf(stderr, "after step %d, the GPIO output is %d, but the input is %d\n", step, reported_output_state,
-                         input_state);
-            return exit_mismatch;
-        }
-    }
-
-    return exit_pass;
+    };
+    return run_test(argc, argv, set_up, test);
 }

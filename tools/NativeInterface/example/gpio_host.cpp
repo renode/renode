@@ -1,7 +1,5 @@
 #include <atomic>
-#include <cinttypes>
 #include <cstdint>
-#include <cstdio>
 
 #include "native_host.hpp"
 
@@ -71,37 +69,17 @@ int main(int argc, char *argv[])
 {
     dut_state state;
     external_control control;
-
-    if(!check_usage(argc, argv)) {
-        return exit_setup_error;
-    }
-
     const auto on_read = [&state](auto... access) { return dut_read(state, access...); };
     const auto on_write = [&state](auto... access) { return dut_write(state, access...); };
-    if(!control.connect(argv[1], machine_name, peripheral_name, on_read, on_write)) {
-        return exit_setup_error;
-    }
 
-    state.gpio = control.get_gpio(gpio_peripheral_name);
-    state.bus = control.get_sysbus();
-    if(!state.gpio || !state.bus) {
-        return exit_setup_error;
-    }
-
-    if(!check("register the GPIO output callback",
-              renode_register_gpio_state_change_callback(state.gpio.get(), gpio_output, &state, on_gpio_output_change))) {
-        return exit_setup_error;
-    }
-
-    if(!control.start()) {
-        return exit_setup_error;
-    }
-
-    const uint64_t result = state.result.wait();
-
-    if(result != test_passed) {
-        std::fprintf(stderr, "the guest reported result 0x%" PRIx64 "\n", result);
-        return exit_mismatch;
-    }
-    return exit_pass;
+    const auto set_up = [&] {
+        control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
+        state.gpio = control.get_gpio(gpio_peripheral_name);
+        state.bus = control.get_sysbus();
+        require_success("register the GPIO output callback",
+                        renode_register_gpio_state_change_callback(state.gpio.get(), gpio_output, &state, on_gpio_output_change));
+        control.start();
+    };
+    const auto test = [&] { state.result.wait_for_pass(); };
+    return run_test(argc, argv, set_up, test);
 }

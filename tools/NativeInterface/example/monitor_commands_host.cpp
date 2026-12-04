@@ -1,6 +1,6 @@
-#include <cstdio>
+#include <functional>
+#include <future>
 #include <string>
-#include <thread>
 
 #include "native_host.hpp"
 
@@ -15,17 +15,12 @@ static int count_wrong_outputs(external_control &control, const char *address, c
 {
     const std::string write_command = std::string("sysbus WriteDoubleWord ") + address + " " + value;
     const std::string read_command = std::string("sysbus ReadDoubleWord ") + address;
-    std::string output;
     int wrong = 0;
 
-    if(!control.run_monitor_command(write_command.c_str(), output)) {
-        return repeats;
-    }
+    control.run_monitor_command(write_command.c_str());
 
     for(int repeat = 0; repeat < repeats; repeat++) {
-        const bool succeeded = control.run_monitor_command(read_command.c_str(), output);
-
-        if(!succeeded || output.find(value) == std::string::npos) {
+        if(control.run_monitor_command(read_command.c_str()).find(value) == std::string::npos) {
             wrong++;
         }
     }
@@ -38,24 +33,16 @@ static int count_wrong_outputs(external_control &control, const char *address, c
 int main(int argc, char *argv[])
 {
     external_control control;
-    if(!check_usage(argc, argv)) {
-        return exit_setup_error;
-    }
+    const auto set_up = [&] { control.connect(argv[1], machine_name); };
+    const auto test = [&] {
+        //  `get` waits for the other thread and passes on an exception that it throws.
+        auto other = std::async(std::launch::async, count_wrong_outputs, std::ref(control), "0x40100004", "0x22222222");
+        const int wrong = count_wrong_outputs(control, "0x40100000", "0x11111111");
+        const int other_wrong = other.get();
 
-    if(!control.connect(argv[1], machine_name)) {
-        return exit_setup_error;
-    }
-
-    int other_wrong = 0;
-    std::thread other([&] { other_wrong = count_wrong_outputs(control, "0x40100004", "0x22222222"); });
-    const int wrong = count_wrong_outputs(control, "0x40100000", "0x11111111");
-    other.join();
-
-    if(wrong != 0 || other_wrong != 0) {
-        std::fprintf(stderr, "each thread should have got %d correct outputs, but %d and %d were wrong\n", repeats, wrong,
-                     other_wrong);
-        return exit_mismatch;
-    }
-
-    return exit_pass;
+        expect(wrong == 0 && other_wrong == 0, "each thread should have got " + std::to_string(repeats) +
+                                                   " correct outputs, but " + std::to_string(wrong) + " and " +
+                                                   std::to_string(other_wrong) + " were wrong");
+    };
+    return run_test(argc, argv, set_up, test);
 }

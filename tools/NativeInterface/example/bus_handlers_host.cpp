@@ -94,7 +94,7 @@ static void print_optional_access(const char *prefix, const std::vector<bus_acce
     }
 }
 
-static bool check_accesses(const std::vector<bus_access> &accesses)
+static void check_accesses(const std::vector<bus_access> &accesses)
 {
     bool matched = true;
     const size_t count = std::max(accesses.size(), expected_accesses.size());
@@ -107,29 +107,27 @@ static bool check_accesses(const std::vector<bus_access> &accesses)
         print_optional_access("  expected: ", expected_accesses, i);
         print_optional_access("    actual: ", accesses, i);
     }
-    return matched;
+
+    expect(matched, "the device should have served the expected accesses, but it did not");
 }
 
 int main(int argc, char *argv[])
 {
     dut_state state;
     external_control control;
-    if(!check_usage(argc, argv)) {
-        return exit_setup_error;
-    }
-
     const auto on_read = [&state](auto... access) { return dut_read(state, access...); };
     const auto on_write = [&state](auto... access) { return dut_write(state, access...); };
-    if(!control.connect(argv[1], machine_name, peripheral_name, on_read, on_write) || !control.start()) {
-        return exit_setup_error;
-    }
 
-    //  The accesses include the write of the result, so they also show whether the guest passed.
-    state.result.wait();
+    const auto set_up = [&] {
+        control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
+        control.start();
+    };
+    const auto test = [&] {
+        //  The accesses include the write of the result, so they also show whether the guest passed.
+        state.result.wait();
 
-    std::scoped_lock lock(state.mutex);
-    if(!check_accesses(state.accesses)) {
-        return exit_mismatch;
-    }
-    return exit_pass;
+        std::scoped_lock lock(state.mutex);
+        check_accesses(state.accesses);
+    };
+    return run_test(argc, argv, set_up, test);
 }

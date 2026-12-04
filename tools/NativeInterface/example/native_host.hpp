@@ -58,6 +58,8 @@ inline void store_little_endian(uint8_t *data, uint32_t size, uint64_t value)
     }
 }
 
+//  Reports the error of a failed operation and returns whether the operation succeeded.
+//  The functions that Renode calls use it, because an exception can't pass through Renode.
 inline bool check(const char *operation, renode_error_t *error)
 {
     if(error == NO_ERROR) {
@@ -68,22 +70,30 @@ inline bool check(const char *operation, renode_error_t *error)
     return false;
 }
 
-//  Thrown when an operation fails, after the operation has reported its error.
-struct operation_failed : std::exception { };
+//  Thrown when an external control operation fails. The message names the operation and gives Renode's error.
+struct operation_failed : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
 
 //  Thrown when the emulation does not behave as the host expects.
 struct mismatch : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
-inline void require_success(bool succeeded)
+//  Throws `operation_failed` with the error of the operation when the operation failed.
+inline void require_success(const char *operation, renode_error_t *error)
 {
-    if(!succeeded) {
-        throw operation_failed();
+    if(error == NO_ERROR) {
+        return;
     }
+
+    using namespace std::string_literals;
+    const std::string message = "failed to "s + operation + ": " + (error->message ? error->message : "<no message>");
+    renode_free_error(error);
+    throw operation_failed(message);
 }
 
-inline void expect(bool condition, const char *message)
+inline void expect(bool condition, const std::string &message)
 {
     if(!condition) {
         throw mismatch(message);
@@ -100,15 +110,12 @@ struct free_handle {
 //  A handle that the external control library allocates with malloc.
 template <typename T> using handle = std::unique_ptr<T, free_handle>;
 
-//  Calls an external control function that returns a new handle through its last parameter. The
-//  handle is empty on failure.
+//  Calls an external control function that returns a new handle through its last parameter.
 template <typename T, typename Function, typename... Arguments>
 handle<T> get_handle(const char *operation, Function function, Arguments... arguments)
 {
     T *result = nullptr;
-    if(!check(operation, function(arguments..., &result))) {
-        return nullptr;
-    }
+    require_success(operation, function(arguments..., &result));
     return handle<T>(result);
 }
 
@@ -120,8 +127,8 @@ using read_handler = std::function<bool(uint64_t address, uint8_t *data, uint32_
 //  succeeded.
 using write_handler = std::function<bool(uint64_t address, const uint8_t *data, uint32_t size)>;
 
-//  The external control handles that a host holds until it quits. Each operation reports its own
-//  errors and returns whether it succeeded.
+//  The external control handles that a host holds until it quits.
+//  Each operation throws `operation_failed` when it fails.
 class external_control {
 public:
     external_control() = default;
@@ -133,48 +140,44 @@ public:
     //  Disconnects from Renode, which ends it.
     ~external_control()
     {
-        if(renode != nullptr) {
-            check("disconnect from Renode", renode_disconnect(&renode));
+        if(renode == nullptr) {
+            return;
+        }
+
+        //  Reports a failure itself, because a destructor can't throw.
+        try {
+            require_success("disconnect from Renode", renode_disconnect(&renode));
+        } catch(const std::exception &error) {
+            std::fprintf(stderr, "%s\n", error.what());
         }
     }
 
     //  Starts Renode in this process, connects to it, runs the script, which creates the machines, and gets the
     //  named machine.
-    bool connect(const char *script_path, const char *machine_name)
+    void connect(const char *script_path, const char *machine_name)
     {
         renode_in_process_options_t options = {};
         options.serialize_requests = true;
-        if(!check("connect to Renode", renode_connect_in_process(connection_name, &options, &renode))) {
-            return false;
-        }
-        if(!check("run the script", renode_run_script(renode, script_path))) {
-            return false;
-        }
+        require_success("connect to Renode", renode_connect_in_process(connection_name, &options, &renode));
+        require_success("run the script", renode_run_script(renode, script_path));
 
         machine = get_handle<renode_machine_t>("get the machine", renode_get_machine, renode, machine_name);
-        return machine != nullptr;
     }
 
     //  Connects to Renode and serves the guest's accesses to the named bus peripheral of the named
     //  machine with the given handlers. Each access is served on a thread of its own, the way
     //  another simulator runs its device models on threads of its own, while the Renode thread that
     //  makes the access waits for it.
-    bool connect(const char *script_path, const char *machine_name, const char *peripheral_name, read_handler on_read,
+    void connect(const char *script_path, const char *machine_name, const char *peripheral_name, read_handler on_read,
                  write_handler on_write)
     {
         serve_read = std::move(on_read);
         serve_write = std::move(on_write);
-        if(!connect(script_path, machine_name)) {
-            return false;
-        }
+        connect(script_path, machine_name);
 
         proxy = get_handle<renode_bus_peripheral_t>("get the proxy", renode_get_bus_peripheral, machine.get(), peripheral_name);
-        if(!proxy) {
-            return false;
-        }
-
-        return check("register the access callback",
-                     renode_register_sysbus_access_callback(proxy.get(), SYSBUS_CB_BOTH, AW_CB_ANY, this, serve_access));
+        require_success("register the access callback",
+                        renode_register_sysbus_access_callback(proxy.get(), SYSBUS_CB_BOTH, AW_CB_ANY, this, serve_access));
     }
 
     handle<renode_gpio_t> get_gpio(const char *name)
@@ -192,70 +195,66 @@ public:
         return get_handle<renode_bus_context_t>("get the system bus", renode_get_sysbus, machine.get());
     }
 
-    bool reset_machine()
+    void reset_machine()
     {
-        return check("reset the machine", renode_reset_machine(machine.get()));
+        require_success("reset the machine", renode_reset_machine(machine.get()));
     }
 
-    bool register_machine_reset_callback(void *user_data, renode_machine_reset_callback_t callback)
+    void register_machine_reset_callback(void *user_data, renode_machine_reset_callback_t callback)
     {
-        return check("register the machine reset callback",
-                     renode_register_machine_reset_callback(machine.get(), user_data, callback));
+        require_success("register the machine reset callback",
+                        renode_register_machine_reset_callback(machine.get(), user_data, callback));
     }
 
     //  Starts the emulation, which then runs freely until the host pauses it or quits.
-    bool start()
+    void start()
     {
-        return check("start the emulation", renode_start(renode));
+        require_success("start the emulation", renode_start(renode));
     }
 
-    bool pause()
+    void pause()
     {
-        return check("pause the emulation", renode_pause(renode));
+        require_success("pause the emulation", renode_pause(renode));
     }
 
     //  Sets the virtual time between the synchronization points of the emulation.
-    bool set_quantum(std::chrono::nanoseconds quantum)
+    void set_quantum(std::chrono::nanoseconds quantum)
     {
         renode_time_t time;
-        if(!check("create the quantum", renode_create_time(quantum.count(), TU_NANOSECONDS, &time))) {
-            return false;
-        }
-        return check("set the quantum", renode_set_quantum(renode, time));
+        require_success("create the quantum", renode_create_time(quantum.count(), TU_NANOSECONDS, &time));
+        require_success("set the quantum", renode_set_quantum(renode, time));
     }
 
     //  Runs the emulation for `duration` of virtual time and returns when the time has passed.
-    bool run_for(std::chrono::nanoseconds duration)
+    void run_for(std::chrono::nanoseconds duration)
     {
         renode_time_t time;
-        if(!check("create the run time", renode_create_time(duration.count(), TU_NANOSECONDS, &time))) {
-            return false;
-        }
-        return check("run the emulation", renode_run_for(renode, time));
+        require_success("create the run time", renode_create_time(duration.count(), TU_NANOSECONDS, &time));
+        require_success("run the emulation", renode_run_for(renode, time));
     }
 
-    bool get_current_time(renode_time_t &time)
+    renode_time_t get_current_time()
     {
-        return check("get the current time", renode_get_current_time(renode, &time));
+        renode_time_t time;
+        require_success("get the current time", renode_get_current_time(renode, &time));
+        return time;
     }
 
-    bool register_custom_command_callback(void *user_data, renode_custom_command_callback_t callback)
+    void register_custom_command_callback(void *user_data, renode_custom_command_callback_t callback)
     {
-        return check("register the custom command callback",
-                     renode_register_custom_command_callback(renode, user_data, callback));
+        require_success("register the custom command callback",
+                        renode_register_custom_command_callback(renode, user_data, callback));
     }
 
-    //  Runs a Monitor command through the connection and stores its output.
-    bool run_monitor_command(const char *command, std::string &output)
+    //  Runs a Monitor command through the connection and returns its output.
+    std::string run_monitor_command(const char *command)
     {
-        char *result = nullptr;
-        if(!check("run a Monitor command", renode_run_monitor_command(renode, command, &result))) {
-            return false;
-        }
+        char *output = nullptr;
+        require_success("run a Monitor command", renode_run_monitor_command(renode, command, &output));
 
-        output = result;
-        std::free(result);
-        return true;
+        const std::string result = output;
+        std::free(output);
+        return result;
     }
 
 private:
@@ -305,39 +304,58 @@ public:
         return *result;
     }
 
+    //  Waits until the guest reports its result and expects a pass.
+    void wait_for_pass()
+    {
+        const uint64_t value = wait();
+        expect(value == test_passed, "the guest should have reported a pass, but it reported " + std::to_string(value));
+    }
+
 private:
     std::mutex mutex;
     std::condition_variable result_reported;
     std::optional<uint64_t> result;
 };
 
-//  Checks that the command line names the script, which the host passes to `external_control::connect`.
-inline bool check_usage(int argc, char *argv[])
+//  Runs a host's test and returns its exit code. `set_up` connects to Renode and gets
+//  the handles that `test` uses, and `test` runs the emulation and checks its behavior.
+template <typename SetUp, typename Test> exit_code run_test(SetUp set_up, Test test)
+{
+    try {
+        set_up();
+    } catch(const operation_failed &error) {
+        std::fprintf(stderr, "setup error: %s\n", error.what());
+        return exit_setup_error;
+    }
+
+    try {
+        test();
+        return exit_pass;
+    } catch(const mismatch &error) {
+        std::fprintf(stderr, "mismatch: %s\n", error.what());
+        return exit_mismatch;
+    } catch(const operation_failed &error) {
+        std::fprintf(stderr, "runtime error: %s\n", error.what());
+        return exit_runtime_error;
+    }
+}
+
+//  Checks that the command line names only the script, which `set_up` reads from `argv[1]`,
+//  then runs the host's test. Returns the exit code for `main`.
+template <typename SetUp, typename Test> exit_code run_test(int argc, char *argv[], SetUp set_up, Test test)
 {
     if(argc != 2) {
         std::fprintf(stderr, "usage: %s <script.resc>\n", argv[0]);
-        return false;
+        return exit_setup_error;
     }
-    return true;
+
+    return run_test(set_up, test);
 }
 
 template <typename Host> struct scenario {
     const char *name;
     void (*run)(Host &host);
 };
-
-template <typename Host> exit_code run_scenario(const scenario<Host> &selected, Host &host)
-{
-    try {
-        selected.run(host);
-        return exit_pass;
-    } catch(const mismatch &error) {
-        std::fprintf(stderr, "%s\n", error.what());
-        return exit_mismatch;
-    } catch(const operation_failed &) {
-        return exit_runtime_error;
-    }
-}
 
 //  Connects a `Host` to Renode with the script that the command line names, then runs the
 //  scenario that the command line names after the script. Returns the exit code for `main`.
@@ -354,11 +372,7 @@ exit_code run_named_scenario(int argc, char *argv[], const scenario<Host> (&scen
     }
 
     Host host;
-    if(!host.connect(argv[1])) {
-        return exit_setup_error;
-    }
-
-    return run_scenario(*selected, host);
+    return run_test([&] { host.connect(argv[1]); }, [&] { selected->run(host); });
 }
 
 }  //  namespace native_host
