@@ -24,7 +24,7 @@ using Range = Antmicro.Renode.Core.Range;
 
 namespace Antmicro.Renode.Peripherals.SystemC
 {
-    public unsafe partial class SystemCPeripheral : IQuadWordPeripheral, IDoubleWordPeripheral, IWordPeripheral, IBytePeripheral, IMultibyteWritePeripheral, INumberedGPIOOutput, IGPIOReceiver, IDirectAccessPeripheral, IHasBusRegistrationConstraints
+    public unsafe partial class SystemCPeripheral : BasicBusPeripheral, IQuadWordPeripheral, IDoubleWordPeripheral, IWordPeripheral, IBytePeripheral, IMultibyteWritePeripheral, INumberedGPIOOutput, IGPIOReceiver, IDirectAccessPeripheral, IHasBusRegistrationConstraints
     {
         public SystemCPeripheral(
                 IMachine machine,
@@ -32,14 +32,13 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 int port = 0,
                 int timeSyncPeriodUS = 1000,
                 bool disableTimeoutCheck = false
-        )
+        ) : base(machine)
         {
             this.address = address;
             this.requestedPort = port;
             this.machine = machine;
             this.timeSyncPeriodUS = timeSyncPeriodUS;
             this.disableTimeoutCheck = disableTimeoutCheck;
-            sysbus = machine.GetSystemBus(this);
 
             directAccessPeripherals = new Dictionary<int, IDirectAccessPeripheral>();
 
@@ -99,7 +98,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             WriteInternal(RenodeAction.WriteRegister, dataLength, offset, value, connectionIndex, out _);
         }
 
-        public void Reset()
+        public override void Reset()
         {
             var request = new RenodeMessage(RenodeAction.Reset, 0, 0, 0, 0, 0);
             SendRequest(request, out var response);
@@ -333,7 +332,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             DebugHelper.Assert(dataLength <= 8);
             var extensionFields = GetExtensionFields(out _, out _, out var semihosting, out var initiatorId);
             var dataLengthWithExtensionFields = (byte)(extensionFields | dataLength);
-            var onCpuThread = sysbus.TryGetCurrentCPU(out var cpu) && cpu.OnPossessedThread;
+            var onCpuThread = BusController.TryGetCurrentCPU(out var cpu) && cpu.OnPossessedThread;
             if(!DisableDebugAccess && (!onCpuThread || semihosting))
             {
                 action = RenodeAction.ReadDebug;
@@ -392,7 +391,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             DebugHelper.Assert(dataLength <= 8);
             var extensionFields = GetExtensionFields(out _, out _, out var semihosting, out var initiatorId);
             var dataLengthWithExtensionFields = (byte)(extensionFields | dataLength);
-            var onCpuThread = sysbus.TryGetCurrentCPU(out var cpu) && cpu.OnPossessedThread;
+            var onCpuThread = BusController.TryGetCurrentCPU(out var cpu) && cpu.OnPossessedThread;
             if(!DisableDebugAccess && (!onCpuThread || semihosting))
             {
                 action = RenodeAction.WriteDebug;
@@ -522,7 +521,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 bool writeToSharedMem = false;
                 if(message.IsSystemBusConnection())
                 {
-                    var targetMem = sysbus.FindMemory(message.Address, context);
+                    var targetMem = BusController.FindMemory(message.Address, context);
                     if(targetMem != null)
                     {
                         writeToSharedMem = targetMem.Peripheral.UsingSharedMemory;
@@ -530,16 +529,16 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     switch(message.DataLength)
                     {
                     case 1:
-                        sysbus.WriteByte(message.Address, (byte)message.Payload, context);
+                        BusController.WriteByte(message.Address, (byte)message.Payload, context);
                         break;
                     case 2:
-                        sysbus.WriteWord(message.Address, (ushort)message.Payload, context);
+                        BusController.WriteWord(message.Address, (ushort)message.Payload, context);
                         break;
                     case 4:
-                        sysbus.WriteDoubleWord(message.Address, (uint)message.Payload, context);
+                        BusController.WriteDoubleWord(message.Address, (uint)message.Payload, context);
                         break;
                     case 8:
-                        sysbus.WriteQuadWord(message.Address, message.Payload, context);
+                        BusController.WriteQuadWord(message.Address, message.Payload, context);
                         break;
                     default:
                         this.Log(LogLevel.Error, "SystemC integration error - invalid data length {0} sent through backward connection from the SystemC process.", message.DataLength);
@@ -560,7 +559,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 bool readFromSharedMem = false;
                 if(message.IsSystemBusConnection())
                 {
-                    var targetMem = sysbus.FindMemory(message.Address, context);
+                    var targetMem = BusController.FindMemory(message.Address, context);
                     if(targetMem != null)
                     {
                         readFromSharedMem = targetMem.Peripheral.UsingSharedMemory;
@@ -568,16 +567,16 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     switch(message.DataLength)
                     {
                     case 1:
-                        payload = (ulong)sysbus.ReadByte(message.Address, context);
+                        payload = (ulong)BusController.ReadByte(message.Address, context);
                         break;
                     case 2:
-                        payload = (ulong)sysbus.ReadWord(message.Address, context);
+                        payload = (ulong)BusController.ReadWord(message.Address, context);
                         break;
                     case 4:
-                        payload = (ulong)sysbus.ReadDoubleWord(message.Address, context);
+                        payload = (ulong)BusController.ReadDoubleWord(message.Address, context);
                         break;
                     case 8:
-                        payload = (ulong)sysbus.ReadQuadWord(message.Address, context);
+                        payload = (ulong)BusController.ReadQuadWord(message.Address, context);
                         break;
                     default:
                         this.Log(LogLevel.Error, "SystemC integration error - invalid data length {0} sent through backward connection from the SystemC process.", message.DataLength);
@@ -594,7 +593,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 SendBackwardResponse(readResponseMessage);
                 break;
             case RenodeAction.DMIReq:
-                var targetMemory = sysbus.FindMemory(message.Address, context);
+                var targetMemory = BusController.FindMemory(message.Address, context);
                 var mapping = targetMemory?.GetFileMappingParameters(message.Address);
                 DMIMessage responseDMIMessage;
                 if(mapping == null)
@@ -643,7 +642,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             {
                 return;
             }
-            if(machine.SystemBus.TryGetCurrentCPU(out var icpu))
+            if(BusController.TryGetCurrentCPU(out var icpu))
             {
                 var baseCPU = icpu as BaseCPU;
                 if(baseCPU != null)
@@ -674,7 +673,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 return;
             }
 
-            if(!sysbus.TryGetCurrentCPU(out var cpu))
+            if(!BusController.TryGetCurrentCPU(out var cpu))
             {
                 return;
             }
@@ -782,7 +781,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             {
                 var pointerOffset = (long)(rangeToMap.StartAddress - startAddress);
                 var rangeMappedAddress = new IntPtr(mappedAddress + pointerOffset);
-                sysbus.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress, MappedAccess.All), this, context: cpu as ICPUWithMappedMemory);
+                BusController.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress, MappedAccess.All), this, context: cpu as ICPUWithMappedMemory);
             }
         }
 
@@ -835,7 +834,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
         private void UnmapRanges(IEnumerable<Range?> ranges, Initiator initiator)
         {
             var translationCpu = initiator.Cpu as TranslationCPU;
-            var baseAddresses = sysbus.GetRegisteredPeripherals(translationCpu)
+            var baseAddresses = BusController.GetRegisteredPeripherals(translationCpu)
                 .Where(registered => registered.Peripheral == this)
                 .Select(registered => registered.RegistrationPoint.Range.StartAddress - registered.RegistrationPoint.Offset)
                 .ToList();
@@ -854,7 +853,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     var invalidatedRange = new Range(checked(baseAddress + range.Value.StartAddress), range.Value.Size);
                     try
                     {
-                        sysbus.UnmapMemory(invalidatedRange, context: translationCpu);
+                        BusController.UnmapMemory(invalidatedRange, context: translationCpu);
                     }
                     catch(RecoverableException)
                     {
@@ -895,14 +894,14 @@ namespace Antmicro.Renode.Peripherals.SystemC
         private byte GetExtensionFields(out bool secure, out bool privileged, out bool semihosting, out uint initiatorId)
         {
             initiatorId = 0;
-            if(sysbus.TryGetTransactionInitiator(out var initiator))
+            if(BusController.TryGetTransactionInitiator(out var initiator))
             {
                 if(initiator is CPUCore cpu)
                 {
                     initiatorId = cpu.MultiprocessingId;
                 }
             }
-            if(sysbus.TryGetCurrentContextState<CortexM.ContextState>(out var _, out var cpuState))
+            if(BusController.TryGetCurrentContextState<CortexM.ContextState>(out var _, out var cpuState))
             {
                 secure = cpuState.CpuSecure;
                 privileged = cpuState.Privileged;
@@ -938,7 +937,6 @@ namespace Antmicro.Renode.Peripherals.SystemC
         private readonly Dictionary<int, IDirectAccessPeripheral> directAccessPeripherals;
         private readonly Dictionary<uint, Initiator> initiators = new Dictionary<uint, Initiator>();
         private readonly int timeSyncPeriodUS;
-        private readonly IBusController sysbus;
         private const int DmiSupported = 1;
 
         private sealed class Initiator

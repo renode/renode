@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2024 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -32,13 +32,13 @@ namespace Antmicro.Renode.Peripherals.Mocks
             Registers.Reg0.Define(this)
                 .WithValueField(0, 8, FieldMode.Write, writeCallback: (_, value) =>
                 {
-                    var cts = machine.ElapsedVirtualTime.TimeElapsed;
+                    var cts = Machine.ElapsedVirtualTime.TimeElapsed;
                     this.Log(LogLevel.Info, "Written value 0x{0:X} to Reg0; current timestamp is {1}", value, cts);
                     this.Log(LogLevel.Info, "Scheduling delayed action in {0}us", delay);
 
-                    machine.ScheduleAction(TimeInterval.FromMicroseconds(delay), (___) =>
+                    Machine.ScheduleAction(TimeInterval.FromMicroseconds(delay), (___) =>
                     {
-                        var cts2 = machine.ElapsedVirtualTime.TimeElapsed;
+                        var cts2 = Machine.ElapsedVirtualTime.TimeElapsed;
                         this.Log(LogLevel.Info, "Executing scheduled action for Reg0; current timestamp is {0}", cts2);
                     });
                 });

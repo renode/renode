@@ -75,7 +75,7 @@ NPU Status Should Be
 NPU Output Should Be
     [Arguments]                     ${expected}
     ${length}=                      Get Length  ${expected}
-    ${actual}=                      Execute Python  [int(value) for value in self.Machine.SystemBus.ReadBytes(0x3000, ${length})]
+    ${actual}=                      Execute Python  [int(value) for value in self.Machine['sysbus.npu'].BusController.ReadBytes(0x3000, ${length})]
     Should Be Equal                 ${actual}  ${expected}
 
 Run Command Stream And Check Parse Error

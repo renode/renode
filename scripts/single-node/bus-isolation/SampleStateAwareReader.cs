@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2024 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -10,22 +10,21 @@ using Antmicro.Renode.Peripherals.Bus;
 
 namespace Antmicro.Renode.Peripherals.CPU
 {
-    public class SampleStateAwareReader : IBusPeripheral
+    public class SampleStateAwareReader : BasicBusPeripheral
     {
-        public SampleStateAwareReader(Machine machine)
+        public SampleStateAwareReader(IMachine machine) : base(machine)
         {
-            sysbus = machine.GetSystemBus(this);
+            // Intentionally left blank.
         }
 
-        public void Reset()
+        public override void Reset()
         {
+            // Intentionally left blank.
         }
 
         public uint Read(ulong address, ulong state)
         {
-            return sysbus.ReadDoubleWord(address, context: this, cpuState: state);
+            return BusController.ReadDoubleWord(address, context: this, cpuState: state);
         }
-
-        private IBusController sysbus;
     }
 }

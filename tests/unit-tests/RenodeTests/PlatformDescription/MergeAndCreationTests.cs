@@ -10,6 +10,7 @@ using System.Linq;
 
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Exceptions;
+using Antmicro.Renode.Peripherals.Bus;
 using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Peripherals.GPIOPort;
 using Antmicro.Renode.Peripherals.Miscellaneous;
@@ -1084,7 +1085,7 @@ sender: Antmicro.Renode.UnitTests.Mocks.MockIrqSenderWithTwoInterrupts @ sysbus
 peripheral: Antmicro.Renode.UnitTests.Mocks.MockCPU";
 
             var peripheral = new EmptyPeripheral();
-            machine.SystemBus.Register(peripheral, new Antmicro.Renode.Peripherals.Bus.BusRangeRegistration(0.To(1)));
+            sysbus.Register(peripheral, new Antmicro.Renode.Peripherals.Bus.BusRangeRegistration(0.To(1)));
             machine.SetLocalName(peripheral, "peripheral");
 
             var exception = Assert.Throws<ParsingException>(() => ProcessSource(source));
@@ -1099,7 +1100,7 @@ newCpu: Antmicro.Renode.UnitTests.Mocks.MockCPU @ sysbus 2
     OtherCpu: cpu";
 
             var cpu = new MockCPU(machine);
-            machine.SystemBus.Register(cpu, new CPURegistrationPoint(1));
+            sysbus.Register(cpu, new CPURegistrationPoint(1));
             machine.SetLocalName(cpu, "cpu");
 
             ProcessSource(source);
@@ -1435,7 +1436,7 @@ peripheral: Antmicro.Renode.UnitTests.Mocks.EmptyPeripheral @{
             ProcessSource(source);
             EmptyPeripheral peripheral;
             Assert.IsTrue(machine.TryGetByName("sysbus.alias", out peripheral));
-            var ranges = machine.GetPeripheralRegistrationPoints(machine.SystemBus, peripheral).OfType<Antmicro.Renode.Peripherals.Bus.BusRangeRegistration>().Select(x => x.Range).ToArray();
+            var ranges = machine.GetPeripheralRegistrationPoints(sysbus, peripheral).OfType<Antmicro.Renode.Peripherals.Bus.BusRangeRegistration>().Select(x => x.Range).ToArray();
             Assert.AreEqual(0x100.By(0x10), ranges[0]);
             Assert.AreEqual(0x200.By(0x20), ranges[1]);
             Assert.AreEqual(2, ranges.Length);
@@ -1818,6 +1819,7 @@ cpu2: Antmicro.Renode.UnitTests.Mocks.MockCPU @ sysbus
         {
             machine = new Machine();
             EmulationManager.Instance.CurrentEmulation.AddMachine(machine, "machine");
+            sysbus = machine.GetPeripheralsOfType<IBusController>().Single();
 
             var behaviorName = (string)TestContext.CurrentContext.Test.Properties.Get(nameof(MockBehavior));
             var mockBehavior = behaviorName != null ? (MockBehavior)Enum.Parse(typeof(MockBehavior), behaviorName) : MockBehavior.Default;
@@ -1845,6 +1847,7 @@ cpu2: Antmicro.Renode.UnitTests.Mocks.MockCPU @ sysbus
             creationDriver.ProcessDescription(sources[0]);
         }
 
+        private IBusController sysbus;
         private Mock<IScriptHandler> scriptHandlerMock;
         private Machine machine;
     }

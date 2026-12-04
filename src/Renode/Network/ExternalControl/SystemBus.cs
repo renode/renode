@@ -362,14 +362,9 @@ namespace Antmicro.Renode.Network.ExternalControl
                 sysbus = bus;
                 context = null;
             }
-            else if(instance is IBusPeripheral busPeripheral)
-            {
-                sysbus = busPeripheral.GetMachine().GetSystemBus(busPeripheral);
-                context = busPeripheral;
-            }
             else if(instance is IPeripheral peripheral)
             {
-                sysbus = peripheral.GetMachine().SystemBus;
+                sysbus = (peripheral as IHasBusController)?.BusController ?? peripheral.GetMachine().GetSystemBus(peripheral);
                 context = peripheral;
             }
             else

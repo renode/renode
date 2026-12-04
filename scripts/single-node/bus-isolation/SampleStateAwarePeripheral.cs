@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2024 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -13,21 +13,21 @@ using Antmicro.Renode.Peripherals.Bus;
 
 namespace Antmicro.Renode.Peripherals.CPU
 {
-    public class SampleStateAwarePeripheral : IDoubleWordPeripheral, IKnownSize
+    public class SampleStateAwarePeripheral : BasicBusPeripheral, IDoubleWordPeripheral, IKnownSize
     {
-        public SampleStateAwarePeripheral(IMachine machine, long size)
+        public SampleStateAwarePeripheral(IMachine machine, long size) : base(machine)
         {
             this.size = size;
-            sysbus = machine.GetSystemBus(this);
         }
 
-        public void Reset()
+        public override void Reset()
         {
+            // Intentionally left blank.
         }
 
         public uint ReadDoubleWord(long offset)
         {
-            if(!sysbus.TryGetCurrentContextState<CortexM.ContextState>(out var initiator, out var cpuState))
+            if(!BusController.TryGetCurrentContextState<CortexM.ContextState>(out var initiator, out var cpuState))
             {
                 this.WarningLog("No context");
                 return 0;
@@ -46,6 +46,5 @@ namespace Antmicro.Renode.Peripherals.CPU
         public long Size => size;
 
         private readonly long size;
-        private readonly IBusController sysbus;
     }
 }

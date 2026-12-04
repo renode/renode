@@ -1,30 +1,31 @@
 //
-// Copyright (c) 2010-2024 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
 //
+using System.Collections.Generic;
+
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Peripherals.Bus;
-using System.Collections.Generic;
-// using InternalCortexMContextState =  Antmicro.Renode.Peripherals.CPU.InternalCortexMContextState;
 
 namespace Antmicro.Renode.Peripherals.CPU
 {
-    public class SampleStateAwareReaderWithTransactionState : IPeripheralWithTransactionState, IBusPeripheral
+    public class SampleStateAwareReaderWithTransactionState : BasicBusPeripheral, IPeripheralWithTransactionState
     {
-        public SampleStateAwareReaderWithTransactionState(Machine machine)
+        public SampleStateAwareReaderWithTransactionState(IMachine machine) : base(machine)
         {
-            sysbus = machine.GetSystemBus(this);
+            // Intentionally left blank.
         }
 
-        public void Reset()
+        public override void Reset()
         {
+            // Intentionally left blank.
         }
 
         public uint Read(ulong address, ulong state)
         {
-            return sysbus.ReadDoubleWord(address, context: this, cpuState: state);
+            return BusController.ReadDoubleWord(address, context: this, cpuState: state);
         }
 
         public uint ReadUsingStateObj(ulong address)
@@ -33,7 +34,7 @@ namespace Antmicro.Renode.Peripherals.CPU
             {
                 return 0;
             }
-            return sysbus.ReadDoubleWordWithState(address, this, contextState);
+            return BusController.ReadDoubleWordWithState(address, this, contextState);
         }
 
         public bool TryConvertStateObjToUlong(IContextState stateObj, out ulong? state)
@@ -75,7 +76,5 @@ namespace Antmicro.Renode.Peripherals.CPU
             ["cpuSecure"] = 1,
             ["attributionSecure"] = 2,
         };
-
-        private IBusController sysbus;
     }
 }

@@ -23,13 +23,12 @@ using Range = Antmicro.Renode.Core.Range;
 
 namespace Antmicro.Renode.Peripherals.SystemC
 {
-    public class SystemCPeripheralNative : IDisposable, IBytePeripheral,
+    public class SystemCPeripheralNative : BasicBusPeripheral, IDisposable, IBytePeripheral,
         IWordPeripheral, IDoubleWordPeripheral, IQuadWordPeripheral,
         INumberedGPIOOutput, IGPIOReceiver
     {
-        public SystemCPeripheralNative(IMachine machine, ulong simulationStepInNs, int numberOfConnections = DefaultNumberOfConnections)
+        public SystemCPeripheralNative(IMachine machine, ulong simulationStepInNs, int numberOfConnections = DefaultNumberOfConnections) : base(machine)
         {
-            sysbus = machine.GetSystemBus(this);
             mappedDmiRanges = new MinimalRangesCollection();
             systemcTimer = new LimitTimer(machine.ClockSource, FREQUENCY, this, nameof(systemcTimer), eventEnabled: true, enabled: false, limit: simulationStepInNs);
             systemcTimer.LimitReached += delegate
@@ -51,7 +50,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             binder?.Dispose();
         }
 
-        public void Reset()
+        public override void Reset()
         {
             if(binder != null)
             {
@@ -156,7 +155,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
         [Export]
         public void InvalidateTranslationBlocks(ulong startAddress, ulong endAddress)
         {
-            foreach(var cpu in sysbus.GetCPUs().OfType<TranslationCPU>())
+            foreach(var cpu in BusController.GetCPUs().OfType<TranslationCPU>())
             {
                 cpu.OrderTranslationBlocksInvalidation(new IntPtr((long)startAddress), new IntPtr((long)endAddress));
             }
@@ -165,7 +164,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
         [Export]
         public void ReadBytesFromBus(ulong address, IntPtr data, int count)
         {
-            var bytes = sysbus.ReadBytes(address, count, context: this);
+            var bytes = BusController.ReadBytes(address, count, context: this);
             Marshal.Copy(bytes, 0, data, count);
         }
 
@@ -174,7 +173,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
         {
             var bytes = new byte[count];
             Marshal.Copy(data, bytes, 0, count);
-            sysbus.WriteBytes(bytes, address, context: this);
+            BusController.WriteBytes(bytes, address, context: this);
         }
 
         [Export]
@@ -184,7 +183,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             endAddress = 0;
             mappedAddress = IntPtr.Zero;
 
-            var targetMemory = sysbus.FindMemory(address);
+            var targetMemory = BusController.FindMemory(address);
             if(!(targetMemory?.GetFileMappingParameters(address) is FileMappingParameters mapping))
             {
                 return 0;
@@ -311,7 +310,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
 
         private void TryMapDmiRegion(ulong offset)
         {
-            if(!sysbus.TryGetCurrentCPU(out _))
+            if(!BusController.TryGetCurrentCPU(out _))
             {
                 return;
             }
@@ -355,7 +354,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 {
                     var pointerOffset = (long)(rangeToMap.StartAddress - startAddress);
                     var rangeMappedAddress = new IntPtr(mappedAddress + pointerOffset);
-                    sysbus.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress, MappedAccess.All), this);
+                    BusController.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress, MappedAccess.All), this);
                 }
             }
 
@@ -366,7 +365,6 @@ namespace Antmicro.Renode.Peripherals.SystemC
         private string simulationFilePath;
         private bool nonBlockingRead;
         private bool nonBlockingWrite;
-        private readonly IBusController sysbus;
         private readonly MinimalRangesCollection mappedDmiRanges;
 
 #pragma warning disable 649
