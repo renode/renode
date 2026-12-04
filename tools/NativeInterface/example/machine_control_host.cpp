@@ -61,9 +61,16 @@ public:
         control.reset_machine();
     }
 
+    //  Renode calls the callback during the reset, while the machine is paused,
+    //  so the start count that it reads shows whether the guest has started again.
     void register_reset_callback()
     {
-        control.register_machine_reset_callback(this, report_reset);
+        control.register_machine_reset_callback([this](renode_time_t time) {
+            last_report = { time, read_quad(start_count_address) };
+            //  Counts the report last, because Renode can call this on its own thread,
+            //  and a scenario reads the report only after it sees the count change.
+            reports++;
+        });
     }
 
     int reset_count() const
@@ -94,21 +101,6 @@ public:
     }
 
 private:
-    //  Renode calls it during the reset, while the machine is paused, so the
-    //  start count that it reads shows whether the guest has started again.
-    static void report_reset(void *user_data, renode_time_t *timestamp)
-    {
-        auto &host = *static_cast<machine_host *>(user_data);
-        host.last_report = { *timestamp, 0 };
-        //  Reads the count with `check`, because an exception can't pass through Renode.
-        //  A failed read leaves it at 0, which fails each scenario that checks it.
-        check("read the memory",
-              renode_sysbus_read(host.bus.get(), start_count_address, AW_QUAD_WORD, &host.last_report.start_count, 1));
-        //  Counts the report last, because Renode can call this on its own thread,
-        //  and a scenario reads the report only after it sees the count change.
-        host.reports++;
-    }
-
     handle<renode_bus_context_t> bus;
     std::atomic<int> reports { 0 };
     reset_report last_report = {};

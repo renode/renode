@@ -13,6 +13,7 @@
 #include <functional>
 #include <future>
 #include <iterator>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -56,18 +57,6 @@ inline void store_little_endian(uint8_t *data, uint32_t size, uint64_t value)
     for(uint32_t i = 0; i < size; i++) {
         data[i] = static_cast<uint8_t>(value >> (8 * i));
     }
-}
-
-//  Reports the error of a failed operation and returns whether the operation succeeded.
-//  The functions that Renode calls use it, because an exception can't pass through Renode.
-inline bool check(const char *operation, renode_error_t *error)
-{
-    if(error == NO_ERROR) {
-        return true;
-    }
-    std::fprintf(stderr, "failed to %s: %s\n", operation, error->message ? error->message : "<no message>");
-    renode_free_error(error);
-    return false;
 }
 
 //  Thrown when an external control operation fails. The message names the operation and gives Renode's error.
@@ -139,6 +128,13 @@ using read_handler = std::function<void(uint64_t address, uint8_t *data, uint32_
 //  Serves the guest's write of the `size` bytes in `data` to `address`.
 //  An exception that it throws makes the access fail.
 using write_handler = std::function<void(uint64_t address, const uint8_t *data, uint32_t size)>;
+
+//  Gets the virtual time of a machine reset.
+using machine_reset_handler = std::function<void(renode_time_t time)>;
+
+//  Returns the reply to a custom command. An exception that
+//  it throws makes Renode get an error instead of a reply.
+using custom_command_handler = std::function<std::string(const char *command)>;
 
 //  The external control handles that a host holds until it quits.
 //  Each operation throws `operation_failed` when it fails.
@@ -213,10 +209,11 @@ public:
         require_success("reset the machine", renode_reset_machine(machine.get()));
     }
 
-    void register_machine_reset_callback(void *user_data, renode_machine_reset_callback_t callback)
+    void register_machine_reset_callback(machine_reset_handler on_reset)
     {
+        auto &handler = reset_handlers.emplace_back(std::move(on_reset));
         require_success("register the machine reset callback",
-                        renode_register_machine_reset_callback(machine.get(), user_data, callback));
+                        renode_register_machine_reset_callback(machine.get(), &handler, report_reset));
     }
 
     //  Starts the emulation, which then runs freely until the host pauses it or quits.
@@ -253,10 +250,11 @@ public:
         return time;
     }
 
-    void register_custom_command_callback(void *user_data, renode_custom_command_callback_t callback)
+    void register_custom_command_callback(custom_command_handler answer)
     {
+        auto &handler = custom_command_handlers.emplace_back(std::move(answer));
         require_success("register the custom command callback",
-                        renode_register_custom_command_callback(renode, user_data, callback));
+                        renode_register_custom_command_callback(renode, &handler, answer_custom_command));
     }
 
     //  Runs a Monitor command through the connection and returns its output.
@@ -287,11 +285,40 @@ private:
         event->access_succeeded = catch_exceptions([&serve] { std::async(std::launch::async, serve).get(); });
     }
 
+    static void report_reset(void *user_data, renode_time_t *time)
+    {
+        auto &handler = *static_cast<machine_reset_handler *>(user_data);
+        catch_exceptions([&handler, time] { handler(*time); });
+    }
+
+    static renode_custom_command_response_data_t *answer_custom_command(void *user_data,
+                                                                        renode_custom_command_event_data_t *event)
+    {
+        auto &handler = *static_cast<custom_command_handler *>(user_data);
+        std::string reply;
+        if(!catch_exceptions([&handler, &reply, event] { reply = handler(event->command); })) {
+            //  The library answers Renode with an error when it gets no response.
+            return nullptr;
+        }
+
+        //  The library frees the response. `response_string` is a flexible array member, so
+        //  the allocation adds room for the reply and its null terminator.
+        auto *response = static_cast<renode_custom_command_response_data_t *>(
+            std::malloc(sizeof(renode_custom_command_response_data_t) + reply.size() + 1));
+        response->command_valid = true;
+        std::memcpy(response->response_string, reply.c_str(), reply.size() + 1);
+        return response;
+    }
+
     renode_t *renode = nullptr;
     handle<renode_machine_t> machine;
     handle<renode_bus_peripheral_t> proxy;
     read_handler serve_read;
     write_handler serve_write;
+    //  Renode holds a pointer to each handler, and a list keeps the
+    //  address of each handler when the list grows.
+    std::list<machine_reset_handler> reset_handlers;
+    std::list<custom_command_handler> custom_command_handlers;
 };
 
 //  The result that the guest writes to the test end register. The device's write handler
