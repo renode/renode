@@ -24,10 +24,10 @@ int main(int argc, char *argv[])
 {
     std::atomic<uint64_t> result = 0;
     external_control control;
-    const auto on_read = [](auto...) { throw mismatch("the guest should not have read the device, but it did"); };
-    const auto on_write = [&result](uint64_t address, const uint8_t *data, uint32_t size) {
+    const auto on_read = [](auto...) -> uint64_t { throw mismatch("the guest should not have read the device, but it did"); };
+    const auto on_write = [&result](uint64_t address, uint32_t, uint64_t value) {
         expect(address == test_end_address, "the guest should have written only the test end register, but it did not");
-        result = load_little_endian(data, size);
+        result = value;
     };
 
     const auto set_up = [&] {

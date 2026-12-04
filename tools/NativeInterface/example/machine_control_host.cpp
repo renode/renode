@@ -33,7 +33,7 @@ class machine_host {
 public:
     void connect(const char *script_path)
     {
-        const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) { store_little_endian(data, size, 0); };
+        const auto on_read = [](auto...) { return 0; };
         //  Resets the machine during the guest's write, which only the reset-from-access scenario requests.
         const auto on_write = [this](auto...) { control.reset_machine(); };
         control.connect(script_path, machine_name, peripheral_name, on_read, on_write);

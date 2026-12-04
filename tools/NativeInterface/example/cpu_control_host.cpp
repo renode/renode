@@ -30,7 +30,7 @@ class cpu_host {
 public:
     void connect(const char *script_path)
     {
-        const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) { store_little_endian(data, size, 0); };
+        const auto on_read = [](auto...) { return 0; };
         //  Sets the PC during the guest's write, which only the set-pc-from-access scenario requests.
         const auto on_write = [this](auto...) { set_pc(marker_routine_address); };
         control.connect(script_path, machine_name, peripheral_name, on_read, on_write);

@@ -40,15 +40,13 @@ static void on_gpio_output_change(void *user_data, renode_gpio_event_data_t *eve
     static_cast<dut_state *>(user_data)->output_state = event->state;
 }
 
-static void dut_read(dut_state &state, uint64_t address, uint8_t *data, uint32_t size)
+static uint64_t dut_read(dut_state &state, uint64_t address, uint32_t)
 {
-    store_little_endian(data, size, address == output_state_address ? state.output_state.load() : 0);
+    return address == output_state_address ? state.output_state.load() : 0;
 }
 
-static void dut_write(dut_state &state, uint64_t address, const uint8_t *data, uint32_t size)
+static void dut_write(dut_state &state, uint64_t address, uint32_t, uint64_t value)
 {
-    const uint64_t value = load_little_endian(data, size);
-
     if(address == start_address) {
         require_success("write the data", renode_sysbus_write(state.bus.get(), data_address, AW_DOUBLE_WORD, &data_word, 1));
         set_gpio_input(state.gpio.get(), true);

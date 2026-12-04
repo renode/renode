@@ -121,13 +121,13 @@ handle<T> get_handle(const char *operation, Function function, Arguments... argu
     return handle<T>(result);
 }
 
-//  Serves the guest's read of `size` bytes at `address` by filling `data`.
+//  Serves the guest's read of `size` bytes at `address` by returning their value.
 //  An exception that it throws makes the access fail.
-using read_handler = std::function<void(uint64_t address, uint8_t *data, uint32_t size)>;
+using read_handler = std::function<uint64_t(uint64_t address, uint32_t size)>;
 
-//  Serves the guest's write of the `size` bytes in `data` to `address`.
+//  Serves the guest's write of `value`, which is `size` bytes long, to `address`.
 //  An exception that it throws makes the access fail.
-using write_handler = std::function<void(uint64_t address, const uint8_t *data, uint32_t size)>;
+using write_handler = std::function<void(uint64_t address, uint32_t size, uint64_t value)>;
 
 //  Gets the virtual time of a machine reset.
 using machine_reset_handler = std::function<void(renode_time_t time)>;
@@ -275,9 +275,11 @@ private:
 
         const auto serve = [&control, event] {
             if(event->access_type == SYSBUS_CB_READ) {
-                control.serve_read(event->address, event->data, event->byte_count);
+                const uint64_t value = control.serve_read(event->address, event->byte_count);
+                store_little_endian(event->data, event->byte_count, value);
             } else {
-                control.serve_write(event->address, event->data, event->byte_count);
+                const uint64_t value = load_little_endian(event->data, event->byte_count);
+                control.serve_write(event->address, event->byte_count, value);
             }
         };
 

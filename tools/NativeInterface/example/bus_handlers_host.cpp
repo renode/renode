@@ -61,20 +61,19 @@ static void record(dut_state &state, const bus_access &entry)
     state.accesses.push_back(entry);
 }
 
-static void dut_read(dut_state &state, uint64_t address, uint8_t *data, uint32_t size)
+static uint64_t dut_read(dut_state &state, uint64_t address, uint32_t size)
 {
     std::scoped_lock lock(state.mutex);
 
     const uint64_t value = address == scratch_address ? state.scratch : 0;
-    store_little_endian(data, size, value);
     record(state, { access_type::read, address, size, value });
+    return value;
 }
 
-static void dut_write(dut_state &state, uint64_t address, const uint8_t *data, uint32_t size)
+static void dut_write(dut_state &state, uint64_t address, uint32_t size, uint64_t value)
 {
     std::scoped_lock lock(state.mutex);
 
-    const uint64_t value = load_little_endian(data, size);
     record(state, { access_type::write, address, size, value });
     if(address == scratch_address) {
         state.scratch = value;

@@ -23,17 +23,12 @@ struct dut_state {
     test_result result;
 };
 
-static void dut_read(uint64_t address, uint8_t *data, uint32_t size)
-{
-    store_little_endian(data, size, 0);
-}
-
-static void dut_write(dut_state &state, uint64_t address, const uint8_t *data, uint32_t size)
+static void dut_write(dut_state &state, uint64_t address, uint32_t, uint64_t value)
 {
     if(address == start_address) {
         require_success("write the data", renode_sysbus_write(state.bus.get(), data_address, AW_DOUBLE_WORD, &data_word, 1));
     } else if(address == test_end_address) {
-        state.result.report(load_little_endian(data, size));
+        state.result.report(value);
     }
 }
 
@@ -41,10 +36,11 @@ int main(int argc, char *argv[])
 {
     dut_state state;
     external_control control;
+    const auto on_read = [](auto...) { return 0; };
     const auto on_write = [&state](auto... access) { dut_write(state, access...); };
 
     const auto set_up = [&] {
-        control.connect(argv[1], machine_name, peripheral_name, dut_read, on_write);
+        control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
         state.bus = control.get_sysbus();
     };
     const auto test = [&] {
