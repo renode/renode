@@ -1,12 +1,7 @@
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
-#include <exception>
-#include <iterator>
-#include <stdexcept>
 #include <thread>
 
 #include "native_host.hpp"
@@ -26,28 +21,6 @@ constexpr uint64_t start_count_address = 0x40100000;
 constexpr uint64_t access_request_address = 0x40100008;
 constexpr std::chrono::seconds wait_timeout(10);
 constexpr std::chrono::milliseconds poll_interval(1);
-
-//  Thrown when an operation fails, after the operation has reported its error.
-struct operation_failed : std::exception { };
-
-//  Thrown when the machine does not behave as a scenario expects.
-struct mismatch : std::runtime_error {
-    using std::runtime_error::runtime_error;
-};
-
-static void require_success(bool succeeded)
-{
-    if(!succeeded) {
-        throw operation_failed();
-    }
-}
-
-static void expect(bool condition, const char *message)
-{
-    if(!condition) {
-        throw mismatch(message);
-    }
-}
 
 //  What the reset callback got for the last reset that it reported.
 struct reset_report {
@@ -242,46 +215,14 @@ static void check_reset_from_access(machine_host &host)
            "the guest should have started again after the reset by the device, but it did not");
 }
 
-struct scenario {
-    const char *name;
-    void (*run)(machine_host &host);
-};
-
-constexpr scenario scenarios[] = {
+constexpr scenario<machine_host> scenarios[] = {
     { "reset",               check_reset               },
     { "reset-callback",      check_reset_callback      },
     { "reset-while-running", check_reset_while_running },
     { "reset-from-access",   check_reset_from_access   },
 };
 
-static exit_code run_scenario(const scenario &selected, machine_host &host)
-{
-    try {
-        selected.run(host);
-        return exit_pass;
-    } catch(const mismatch &error) {
-        std::fprintf(stderr, "%s\n", error.what());
-        return exit_mismatch;
-    } catch(const operation_failed &) {
-        return exit_runtime_error;
-    }
-}
-
 int main(int argc, char *argv[])
 {
-    const auto named = [argc, argv](const scenario &candidate) { return argc == 3 && std::strcmp(candidate.name, argv[2]) == 0; };
-    const auto selected = std::find_if(std::begin(scenarios), std::end(scenarios), named);
-    if(selected == std::end(scenarios)) {
-        std::fprintf(stderr, "usage: %s <script.resc> <scenario>\n", argv[0]);
-        return exit_setup_error;
-    }
-
-    machine_host host;
-    if(!host.connect(argv[1])) {
-        return exit_setup_error;
-    }
-
-    const exit_code result = run_scenario(*selected, host);
-    host.disconnect();
-    return result;
+    return run_named_scenario(argc, argv, scenarios);
 }

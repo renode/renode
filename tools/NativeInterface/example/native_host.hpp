@@ -1,13 +1,19 @@
 #pragma once
 
+#include <algorithm>
 #include <cassert>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <exception>
 #include <functional>
 #include <future>
+#include <iterator>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -57,6 +63,28 @@ inline bool check(const char *operation, renode_error_t *error)
     std::fprintf(stderr, "failed to %s: %s\n", operation, error->message ? error->message : "<no message>");
     renode_free_error(error);
     return false;
+}
+
+//  Thrown when an operation fails, after the operation has reported its error.
+struct operation_failed : std::exception { };
+
+//  Thrown when the emulation does not behave as the host expects.
+struct mismatch : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
+inline void require_success(bool succeeded)
+{
+    if(!succeeded) {
+        throw operation_failed();
+    }
+}
+
+inline void expect(bool condition, const char *message)
+{
+    if(!condition) {
+        throw mismatch(message);
+    }
 }
 
 struct free_handle {
@@ -259,6 +287,48 @@ inline bool check_usage(int argc, char *argv[])
         return false;
     }
     return true;
+}
+
+template <typename Host> struct scenario {
+    const char *name;
+    void (*run)(Host &host);
+};
+
+template <typename Host> exit_code run_scenario(const scenario<Host> &selected, Host &host)
+{
+    try {
+        selected.run(host);
+        return exit_pass;
+    } catch(const mismatch &error) {
+        std::fprintf(stderr, "%s\n", error.what());
+        return exit_mismatch;
+    } catch(const operation_failed &) {
+        return exit_runtime_error;
+    }
+}
+
+//  Connects a `Host` to Renode with the script that the command line names, then runs the
+//  scenario that the command line names after the script. Returns the exit code for `main`.
+template <typename Host, std::size_t count>
+exit_code run_named_scenario(int argc, char *argv[], const scenario<Host> (&scenarios)[count])
+{
+    const auto named = [argc, argv](const scenario<Host> &candidate) {
+        return argc == 3 && std::strcmp(candidate.name, argv[2]) == 0;
+    };
+    const auto selected = std::find_if(std::begin(scenarios), std::end(scenarios), named);
+    if(selected == std::end(scenarios)) {
+        std::fprintf(stderr, "usage: %s <script.resc> <scenario>\n", argv[0]);
+        return exit_setup_error;
+    }
+
+    Host host;
+    if(!host.connect(argv[1])) {
+        return exit_setup_error;
+    }
+
+    const exit_code result = run_scenario(*selected, host);
+    host.disconnect();
+    return result;
 }
 
 }  //  namespace native_host

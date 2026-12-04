@@ -1,12 +1,7 @@
-#include <algorithm>
 #include <chrono>
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
-#include <exception>
-#include <iterator>
-#include <stdexcept>
 
 #include "native_host.hpp"
 
@@ -29,28 +24,6 @@ constexpr uint64_t marker_routine_address = 0x40000028;
 constexpr uint64_t iteration_count_address = 0x40100000;
 constexpr uint64_t access_request_address = 0x40100008;
 constexpr uint64_t marker_address = 0x40100010;
-
-//  Thrown when an operation fails, after the operation has reported its error.
-struct operation_failed : std::exception { };
-
-//  Thrown when the CPU does not behave as a scenario expects.
-struct mismatch : std::runtime_error {
-    using std::runtime_error::runtime_error;
-};
-
-static void require_success(bool succeeded)
-{
-    if(!succeeded) {
-        throw operation_failed();
-    }
-}
-
-static void expect(bool condition, const char *message)
-{
-    if(!condition) {
-        throw mismatch(message);
-    }
-}
 
 //  The host's connection to Renode and the handles that the scenarios use.
 //  Each operation reports its own errors. The operations that a scenario
@@ -210,12 +183,7 @@ static void check_set_pc_from_access(cpu_host &host)
            "the guest should have run the code at the PC that the device set, but it did not");
 }
 
-struct scenario {
-    const char *name;
-    void (*run)(cpu_host &host);
-};
-
-constexpr scenario scenarios[] = {
+constexpr scenario<cpu_host> scenarios[] = {
     { "not-a-cpu",          check_not_a_cpu          },
     { "pc",                 check_pc                 },
     { "set-pc",             check_set_pc             },
@@ -225,34 +193,7 @@ constexpr scenario scenarios[] = {
     { "set-pc-from-access", check_set_pc_from_access },
 };
 
-static exit_code run_scenario(const scenario &selected, cpu_host &host)
-{
-    try {
-        selected.run(host);
-        return exit_pass;
-    } catch(const mismatch &error) {
-        std::fprintf(stderr, "%s\n", error.what());
-        return exit_mismatch;
-    } catch(const operation_failed &) {
-        return exit_runtime_error;
-    }
-}
-
 int main(int argc, char *argv[])
 {
-    const auto named = [argc, argv](const scenario &candidate) { return argc == 3 && std::strcmp(candidate.name, argv[2]) == 0; };
-    const auto selected = std::find_if(std::begin(scenarios), std::end(scenarios), named);
-    if(selected == std::end(scenarios)) {
-        std::fprintf(stderr, "usage: %s <script.resc> <scenario>\n", argv[0]);
-        return exit_setup_error;
-    }
-
-    cpu_host host;
-    if(!host.connect(argv[1])) {
-        return exit_setup_error;
-    }
-
-    const exit_code result = run_scenario(*selected, host);
-    host.disconnect();
-    return result;
+    return run_named_scenario(argc, argv, scenarios);
 }
