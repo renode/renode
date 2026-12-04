@@ -345,6 +345,7 @@
 - tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_potentiometer.robot
 - tests/platforms/stm32h7_renode_reference_platform/stm32h7_rrp_demo_sensor.robot
 - tests/platforms/nucleo_c56re.robot
+- tests/peripherals/NXP_S32K3XX_ADC.robot
 
 - signal_handling:
   - tests/unit-tests/signal_handling.robot

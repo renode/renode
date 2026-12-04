@@ -453,11 +453,30 @@ emios2: GPIOPort.S32K3XX_eMIOS @ sysbus 0x40090000
     [44-47] -> mscm@[77,77,77,77]
 
 mc_cgm: Miscellaneous.S32K3XX_MC_CGM @ sysbus 0x402D8000
-    coreClk: [emios0, emios1, emios2]
+    coreClk: [emios0, emios1, emios2, adc0, adc1, adc2]
     aipsSlowClk: [pit0, pit1, pit2, pit3]
 
 plldig: Miscellaneous.S32K3XX_PLLDIG @ sysbus 0x402E0000
     clockGenerationModule: mc_cgm
+
+adc0: Analog.S32K3XX_ADC @ sysbus 0x400A0000
+    vrefH: 3.3
+    EndOfConversionIRQ -> mscm@180
+    WatchdogIRQ -> mscm@180
+    ErrorIRQ-> mscm@180
+    DMA-> dma_mux0@58
+adc1: Analog.S32K3XX_ADC @ sysbus 0x400A4000
+    vrefH: 3.3
+    EndOfConversionIRQ -> mscm@181
+    WatchdogIRQ -> mscm@181
+    ErrorIRQ-> mscm@181
+    DMA-> dma_mux0@59
+adc2: Analog.S32K3XX_ADC @ sysbus 0x400A8000
+    vrefH: 3.3
+    EndOfConversionIRQ -> mscm@182
+    WatchdogIRQ -> mscm@182
+    ErrorIRQ-> mscm@182
+    DMA-> dma_mux0@60
 
 sysbus:
     init:
@@ -535,9 +554,6 @@ sysbus:
         Tag <0x40380000, 0x4038000F> "CRC"
 
         // Real-time control
-        Tag <0x400A0000 0x3B8> "ADC_0"
-        Tag <0x400A4000 0x3B8> "ADC_1"
-        Tag <0x400A8000 0x3B8> "ADC_2"
         Tag <0x40370000 0x34> "LPCMP_0"
         Tag <0x40374000 0x34> "LPCMP_1"
         Tag <0x404E8000 0x34> "LPCMP_2"
