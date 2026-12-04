@@ -50,11 +50,6 @@ public:
         return cpu && bus;
     }
 
-    void disconnect()
-    {
-        control.disconnect();
-    }
-
     void run()
     {
         require_success(control.run_for(1ms));
@@ -102,9 +97,11 @@ public:
     }
 
 private:
-    external_control control;
     handle<renode_cpu_t> cpu;
     handle<renode_bus_context_t> bus;
+    //  Declared last, so that it disconnects from Renode, which stops
+    //  the callbacks, before the members that they use are destroyed.
+    external_control control;
 };
 
 //  Renode gives no CPU handle for a peripheral that is not a CPU.

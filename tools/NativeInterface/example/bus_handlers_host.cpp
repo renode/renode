@@ -126,8 +126,8 @@ int main(int argc, char *argv[])
 
     //  The accesses include the write of the result, so they also show whether the guest passed.
     state.result.wait();
-    control.disconnect();
 
+    std::scoped_lock lock(state.mutex);
     if(!check_accesses(state.accesses)) {
         return exit_mismatch;
     }

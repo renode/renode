@@ -50,7 +50,6 @@ int main(int argc, char *argv[])
     std::thread other([&] { other_wrong = count_wrong_outputs(control, "0x40100004", "0x22222222"); });
     const int wrong = count_wrong_outputs(control, "0x40100000", "0x11111111");
     other.join();
-    control.disconnect();
 
     if(wrong != 0 || other_wrong != 0) {
         std::fprintf(stderr, "each thread should have got %d correct outputs, but %d and %d were wrong\n", repeats, wrong,

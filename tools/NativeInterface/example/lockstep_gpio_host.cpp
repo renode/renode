@@ -73,11 +73,9 @@ int main(int argc, char *argv[])
         if(reported_output_state != input_state) {
             std::fprintf(stderr, "after step %d, the GPIO output is %d, but the input is %d\n", step, reported_output_state,
                          input_state);
-            control.disconnect();
             return exit_mismatch;
         }
     }
 
-    control.disconnect();
     return exit_pass;
 }

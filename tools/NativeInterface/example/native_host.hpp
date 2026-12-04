@@ -130,6 +130,14 @@ public:
     external_control(const external_control &) = delete;
     external_control &operator=(const external_control &) = delete;
 
+    //  Disconnects from Renode, which ends it.
+    ~external_control()
+    {
+        if(renode != nullptr) {
+            check("disconnect from Renode", renode_disconnect(&renode));
+        }
+    }
+
     //  Starts Renode in this process, connects to it, runs the script, which creates the machines, and gets the
     //  named machine.
     bool connect(const char *script_path, const char *machine_name)
@@ -250,16 +258,6 @@ public:
         return true;
     }
 
-    //  Disconnects from Renode, which ends it.
-    void disconnect()
-    {
-        if(renode != nullptr) {
-            check("disconnect from Renode", renode_disconnect(&renode));
-        }
-        proxy.reset();
-        machine.reset();
-    }
-
 private:
     static void serve_access(void *user_data, renode_sysbus_event_data_t *event)
     {
@@ -360,9 +358,7 @@ exit_code run_named_scenario(int argc, char *argv[], const scenario<Host> (&scen
         return exit_setup_error;
     }
 
-    const exit_code result = run_scenario(*selected, host);
-    host.disconnect();
-    return result;
+    return run_scenario(*selected, host);
 }
 
 }  //  namespace native_host

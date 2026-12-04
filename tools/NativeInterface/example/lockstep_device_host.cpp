@@ -67,8 +67,6 @@ int main(int argc, char *argv[])
         }
     }
 
-    control.disconnect();
-
     const uint64_t result = state.result.wait();
     if(result != test_passed) {
         std::fprintf(stderr, "the guest reported result 0x%" PRIx64 "\n", result);

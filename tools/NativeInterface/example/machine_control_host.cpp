@@ -50,11 +50,6 @@ public:
         return bus != nullptr;
     }
 
-    void disconnect()
-    {
-        control.disconnect();
-    }
-
     void run()
     {
         require_success(control.run_for(1ms));
@@ -129,10 +124,12 @@ private:
         host.reports++;
     }
 
-    external_control control;
     handle<renode_bus_context_t> bus;
     std::atomic<int> reports { 0 };
     reset_report last_report = {};
+    //  Declared last, so that it disconnects from Renode, which stops
+    //  the callbacks, before the members that they use are destroyed.
+    external_control control;
 };
 
 //  Returns whether `condition` became true before the wait timeout.

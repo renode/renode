@@ -72,8 +72,6 @@ int main(int argc, char *argv[])
         return exit_runtime_error;
     }
 
-    control.disconnect();
-
     if(result != test_passed) {
         std::fprintf(stderr, "the hook should have reported result 0x%" PRIx64 ", but it reported 0x%" PRIx64 "\n", test_passed,
                      result.load());
