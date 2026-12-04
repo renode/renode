@@ -9,9 +9,11 @@ gpioPort:
     20 -> led1@0
 
 button0: Miscellaneous.Button @ gpioPort 17  // PB01
+    invert: true
     -> gpioPort@17
 
 button1: Miscellaneous.Button @ gpioPort 19  // PB03
+    invert: true
     -> gpioPort@19
 
 deviceInformation:
