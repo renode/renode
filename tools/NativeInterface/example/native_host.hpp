@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -13,6 +14,8 @@
 #include <future>
 #include <iterator>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -277,6 +280,37 @@ private:
     handle<renode_bus_peripheral_t> proxy;
     read_handler serve_read;
     write_handler serve_write;
+};
+
+//  The result that the guest writes to the test end register. The device's write handler
+//  reports it, and the test waits for it or checks whether it has come.
+class test_result {
+public:
+    void report(uint64_t value)
+    {
+        std::scoped_lock lock(mutex);
+        result = value;
+        result_reported.notify_all();
+    }
+
+    bool reported()
+    {
+        std::scoped_lock lock(mutex);
+        return result.has_value();
+    }
+
+    //  Waits until the guest reports its result and returns it.
+    uint64_t wait()
+    {
+        std::unique_lock lock(mutex);
+        result_reported.wait(lock, [this] { return result.has_value(); });
+        return *result;
+    }
+
+private:
+    std::mutex mutex;
+    std::condition_variable result_reported;
+    std::optional<uint64_t> result;
 };
 
 //  Checks that the command line names the script, which the host passes to `external_control::connect`.

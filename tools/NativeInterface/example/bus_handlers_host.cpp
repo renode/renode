@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <cinttypes>
-#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <mutex>
@@ -41,10 +40,9 @@ const std::vector<bus_access> expected_accesses = {
 
 struct dut_state {
     std::mutex mutex;
-    std::condition_variable test_ended;
-    bool ended = false;
     uint64_t scratch = 0;
     std::vector<bus_access> accesses;
+    test_result result;
 };
 
 static void print_access(FILE *stream, const char *prefix, const bus_access &access)
@@ -82,8 +80,7 @@ static bool dut_write(dut_state &state, uint64_t address, const uint8_t *data, u
     if(address == scratch_address) {
         state.scratch = value;
     } else if(address == test_end_address) {
-        state.ended = true;
-        state.test_ended.notify_one();
+        state.result.report(value);
     }
     return true;
 }
@@ -127,16 +124,11 @@ int main(int argc, char *argv[])
         return exit_setup_error;
     }
 
-    std::vector<bus_access> accesses;
-    {
-        std::unique_lock lock(state.mutex);
-        state.test_ended.wait(lock, [&state] { return state.ended; });
-        accesses = state.accesses;
-    }
-
+    //  The accesses include the write of the result, so they also show whether the guest passed.
+    state.result.wait();
     control.disconnect();
 
-    if(!check_accesses(accesses)) {
+    if(!check_accesses(state.accesses)) {
         return exit_mismatch;
     }
     return exit_pass;

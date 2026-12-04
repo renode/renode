@@ -2,7 +2,6 @@
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
-#include <mutex>
 
 #include "native_host.hpp"
 
@@ -22,10 +21,8 @@ constexpr const char *machine_name = "lockstep";
 constexpr const char *peripheral_name = "sysbus.dut";
 
 struct dut_state {
-    std::mutex mutex;
-    bool ended = false;
-    uint64_t result = 0;
     handle<renode_bus_context_t> bus;
+    test_result result;
 };
 
 static bool dut_read(uint64_t address, uint8_t *data, uint32_t size)
@@ -39,18 +36,10 @@ static bool dut_write(dut_state &state, uint64_t address, const uint8_t *data, u
     if(address == start_address) {
         return check("write the data", renode_sysbus_write(state.bus.get(), data_address, AW_DOUBLE_WORD, &data_word, 1));
     } else if(address == test_end_address) {
-        std::scoped_lock lock(state.mutex);
-        state.result = load_little_endian(data, size);
-        state.ended = true;
+        state.result.report(load_little_endian(data, size));
     }
 
     return true;
-}
-
-static bool test_running(dut_state &state)
-{
-    std::scoped_lock lock(state.mutex);
-    return !state.ended;
 }
 
 int main(int argc, char *argv[])
@@ -72,7 +61,7 @@ int main(int argc, char *argv[])
         return exit_setup_error;
     }
 
-    while(test_running(state)) {
+    while(!state.result.reported()) {
         if(!control.run_for(1ms)) {
             return exit_runtime_error;
         }
@@ -80,8 +69,9 @@ int main(int argc, char *argv[])
 
     control.disconnect();
 
-    if(state.result != test_passed) {
-        std::fprintf(stderr, "the guest reported result 0x%" PRIx64 "\n", state.result);
+    const uint64_t result = state.result.wait();
+    if(result != test_passed) {
+        std::fprintf(stderr, "the guest reported result 0x%" PRIx64 "\n", result);
         return exit_mismatch;
     }
     return exit_pass;

@@ -1,8 +1,7 @@
+#include <atomic>
 #include <cinttypes>
-#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
-#include <mutex>
 
 #include "native_host.hpp"
 
@@ -27,13 +26,10 @@ constexpr int gpio_input = 0;
 constexpr int gpio_output = 1;
 
 struct dut_state {
-    std::mutex mutex;
-    std::condition_variable test_ended;
-    bool ended = false;
-    uint64_t result = 0;
+    std::atomic<bool> output_state = false;
     handle<renode_gpio_t> gpio;
     handle<renode_bus_context_t> bus;
-    bool output_state = false;
+    test_result result;
 };
 
 static bool set_gpio_input(renode_gpio_t *gpio, bool state)
@@ -43,20 +39,12 @@ static bool set_gpio_input(renode_gpio_t *gpio, bool state)
 
 static void on_gpio_output_change(void *user_data, renode_gpio_event_data_t *event)
 {
-    auto &state = *static_cast<dut_state *>(user_data);
-    std::scoped_lock lock(state.mutex);
-    state.output_state = event->state;
+    static_cast<dut_state *>(user_data)->output_state = event->state;
 }
 
 static bool dut_read(dut_state &state, uint64_t address, uint8_t *data, uint32_t size)
 {
-    uint64_t value = 0;
-    if(address == output_state_address) {
-        std::scoped_lock lock(state.mutex);
-        value = state.output_state;
-    }
-
-    store_little_endian(data, size, value);
+    store_little_endian(data, size, address == output_state_address ? state.output_state.load() : 0);
     return true;
 }
 
@@ -73,10 +61,7 @@ static bool dut_write(dut_state &state, uint64_t address, const uint8_t *data, u
         }
         return set_gpio_input(state.gpio.get(), false);
     } else if(address == test_end_address) {
-        std::scoped_lock lock(state.mutex);
-        state.result = value;
-        state.ended = true;
-        state.test_ended.notify_one();
+        state.result.report(value);
     }
 
     return true;
@@ -112,13 +97,7 @@ int main(int argc, char *argv[])
         return exit_setup_error;
     }
 
-    uint64_t result;
-    {
-        std::unique_lock lock(state.mutex);
-        state.test_ended.wait(lock, [&state] { return state.ended; });
-        result = state.result;
-    }
-
+    const uint64_t result = state.result.wait();
     control.disconnect();
 
     if(result != test_passed) {
