@@ -41,14 +41,10 @@ int main(int argc, char *argv[])
     char reply[] = "pong";
     std::atomic<uint64_t> result = 0;
     external_control control;
-    const auto on_read = [](auto...) { return false; };
+    const auto on_read = [](auto...) { throw mismatch("the guest should not have read the device, but it did"); };
     const auto on_write = [&result](uint64_t address, const uint8_t *data, uint32_t size) {
-        if(address != test_end_address) {
-            return false;
-        }
-
+        expect(address == test_end_address, "the guest should have written only the test end register, but it did not");
         result = load_little_endian(data, size);
-        return true;
     };
 
     const auto set_up = [&] {

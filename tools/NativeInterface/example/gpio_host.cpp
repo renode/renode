@@ -30,9 +30,9 @@ struct dut_state {
     test_result result;
 };
 
-static bool set_gpio_input(renode_gpio_t *gpio, bool state)
+static void set_gpio_input(renode_gpio_t *gpio, bool state)
 {
-    return check("set the GPIO input", renode_set_gpio_state(gpio, gpio_input, state));
+    require_success("set the GPIO input", renode_set_gpio_state(gpio, gpio_input, state));
 }
 
 static void on_gpio_output_change(void *user_data, renode_gpio_event_data_t *event)
@@ -40,29 +40,22 @@ static void on_gpio_output_change(void *user_data, renode_gpio_event_data_t *eve
     static_cast<dut_state *>(user_data)->output_state = event->state;
 }
 
-static bool dut_read(dut_state &state, uint64_t address, uint8_t *data, uint32_t size)
+static void dut_read(dut_state &state, uint64_t address, uint8_t *data, uint32_t size)
 {
     store_little_endian(data, size, address == output_state_address ? state.output_state.load() : 0);
-    return true;
 }
 
-static bool dut_write(dut_state &state, uint64_t address, const uint8_t *data, uint32_t size)
+static void dut_write(dut_state &state, uint64_t address, const uint8_t *data, uint32_t size)
 {
     const uint64_t value = load_little_endian(data, size);
 
     if(address == start_address) {
-        if(!check("write the data", renode_sysbus_write(state.bus.get(), data_address, AW_DOUBLE_WORD, &data_word, 1))) {
-            return false;
-        }
-        if(!set_gpio_input(state.gpio.get(), true)) {
-            return false;
-        }
-        return set_gpio_input(state.gpio.get(), false);
+        require_success("write the data", renode_sysbus_write(state.bus.get(), data_address, AW_DOUBLE_WORD, &data_word, 1));
+        set_gpio_input(state.gpio.get(), true);
+        set_gpio_input(state.gpio.get(), false);
     } else if(address == test_end_address) {
         state.result.report(value);
     }
-
-    return true;
 }
 
 int main(int argc, char *argv[])
@@ -70,7 +63,7 @@ int main(int argc, char *argv[])
     dut_state state;
     external_control control;
     const auto on_read = [&state](auto... access) { return dut_read(state, access...); };
-    const auto on_write = [&state](auto... access) { return dut_write(state, access...); };
+    const auto on_write = [&state](auto... access) { dut_write(state, access...); };
 
     const auto set_up = [&] {
         control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);

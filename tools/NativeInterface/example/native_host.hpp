@@ -100,6 +100,19 @@ inline void expect(bool condition, const std::string &message)
     }
 }
 
+//  Runs `function` and returns true, or prints its exception and returns false.
+//  Callbacks from Renode use it, because an exception can't pass through Renode.
+template <typename Function> bool catch_exceptions(Function function) noexcept
+{
+    try {
+        function();
+        return true;
+    } catch(const std::exception &error) {
+        std::fprintf(stderr, "%s\n", error.what());
+        return false;
+    }
+}
+
 struct free_handle {
     void operator()(void *handle) const
     {
@@ -119,13 +132,13 @@ handle<T> get_handle(const char *operation, Function function, Arguments... argu
     return handle<T>(result);
 }
 
-//  Serves the guest's read of `size` bytes at `address` by filling `data`. Returns whether the
-//  access succeeded.
-using read_handler = std::function<bool(uint64_t address, uint8_t *data, uint32_t size)>;
+//  Serves the guest's read of `size` bytes at `address` by filling `data`.
+//  An exception that it throws makes the access fail.
+using read_handler = std::function<void(uint64_t address, uint8_t *data, uint32_t size)>;
 
-//  Serves the guest's write of the `size` bytes in `data` to `address`. Returns whether the access
-//  succeeded.
-using write_handler = std::function<bool(uint64_t address, const uint8_t *data, uint32_t size)>;
+//  Serves the guest's write of the `size` bytes in `data` to `address`.
+//  An exception that it throws makes the access fail.
+using write_handler = std::function<void(uint64_t address, const uint8_t *data, uint32_t size)>;
 
 //  The external control handles that a host holds until it quits.
 //  Each operation throws `operation_failed` when it fails.
@@ -264,12 +277,14 @@ private:
 
         const auto serve = [&control, event] {
             if(event->access_type == SYSBUS_CB_READ) {
-                return control.serve_read(event->address, event->data, event->byte_count);
+                control.serve_read(event->address, event->data, event->byte_count);
+            } else {
+                control.serve_write(event->address, event->data, event->byte_count);
             }
-            return control.serve_write(event->address, event->data, event->byte_count);
         };
 
-        event->access_succeeded = std::async(std::launch::async, serve).get();
+        //  `get` waits for the thread and passes on an exception that the handler throws.
+        event->access_succeeded = catch_exceptions([&serve] { std::async(std::launch::async, serve).get(); });
     }
 
     renode_t *renode = nullptr;

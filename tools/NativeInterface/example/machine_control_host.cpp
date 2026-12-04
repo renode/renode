@@ -33,20 +33,9 @@ class machine_host {
 public:
     void connect(const char *script_path)
     {
-        const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) {
-            store_little_endian(data, size, 0);
-            return true;
-        };
+        const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) { store_little_endian(data, size, 0); };
         //  Resets the machine during the guest's write, which only the reset-from-access scenario requests.
-        //  Returns whether it succeeded, because Renode calls it and an exception can't pass through Renode.
-        const auto on_write = [this](uint64_t, const uint8_t *, uint32_t) {
-            try {
-                control.reset_machine();
-                return true;
-            } catch(const operation_failed &) {
-                return false;
-            }
-        };
+        const auto on_write = [this](auto...) { control.reset_machine(); };
         control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
 
         bus = control.get_sysbus();

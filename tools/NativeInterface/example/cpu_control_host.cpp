@@ -30,15 +30,9 @@ class cpu_host {
 public:
     void connect(const char *script_path)
     {
-        const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) {
-            store_little_endian(data, size, 0);
-            return true;
-        };
+        const auto on_read = [](uint64_t, uint8_t *data, uint32_t size) { store_little_endian(data, size, 0); };
         //  Sets the PC during the guest's write, which only the set-pc-from-access scenario requests.
-        //  Returns whether it succeeded, because Renode calls it and an exception can't pass through Renode.
-        const auto on_write = [this](uint64_t, const uint8_t *, uint32_t) {
-            return check("set the PC", renode_set_cpu_pc(cpu.get(), marker_routine_address));
-        };
+        const auto on_write = [this](auto...) { set_pc(marker_routine_address); };
         control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
 
         cpu = control.get_cpu(cpu_name);

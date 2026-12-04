@@ -61,17 +61,16 @@ static void record(dut_state &state, const bus_access &entry)
     state.accesses.push_back(entry);
 }
 
-static bool dut_read(dut_state &state, uint64_t address, uint8_t *data, uint32_t size)
+static void dut_read(dut_state &state, uint64_t address, uint8_t *data, uint32_t size)
 {
     std::scoped_lock lock(state.mutex);
 
     const uint64_t value = address == scratch_address ? state.scratch : 0;
     store_little_endian(data, size, value);
     record(state, { access_type::read, address, size, value });
-    return true;
 }
 
-static bool dut_write(dut_state &state, uint64_t address, const uint8_t *data, uint32_t size)
+static void dut_write(dut_state &state, uint64_t address, const uint8_t *data, uint32_t size)
 {
     std::scoped_lock lock(state.mutex);
 
@@ -82,7 +81,6 @@ static bool dut_write(dut_state &state, uint64_t address, const uint8_t *data, u
     } else if(address == test_end_address) {
         state.result.report(value);
     }
-    return true;
 }
 
 static void print_optional_access(const char *prefix, const std::vector<bus_access> &accesses, size_t index)
@@ -116,7 +114,7 @@ int main(int argc, char *argv[])
     dut_state state;
     external_control control;
     const auto on_read = [&state](auto... access) { return dut_read(state, access...); };
-    const auto on_write = [&state](auto... access) { return dut_write(state, access...); };
+    const auto on_write = [&state](auto... access) { dut_write(state, access...); };
 
     const auto set_up = [&] {
         control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
