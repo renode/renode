@@ -1,4 +1,5 @@
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 
@@ -26,7 +27,7 @@ constexpr int gpio_output = 1;
 constexpr int step_count = 100;
 
 //  Each step is one quantum, so that the end of the step is the only synchronization point in it.
-constexpr uint64_t step_milliseconds = 1;
+constexpr std::chrono::milliseconds step_duration(1);
 
 static void on_gpio_output_change(void *user_data, renode_gpio_event_data_t *event)
 {
@@ -41,7 +42,7 @@ int main(int argc, char *argv[])
     if(!check_usage(argc, argv)) {
         return exit_setup_error;
     }
-    if(!control.connect(argv[1], machine_name) || !control.set_quantum(std::chrono::milliseconds(step_milliseconds))) {
+    if(!control.connect(argv[1], machine_name) || !control.set_quantum(step_duration)) {
         return exit_setup_error;
     }
 
@@ -64,7 +65,7 @@ int main(int argc, char *argv[])
             return exit_runtime_error;
         }
 
-        if(!control.run_for(step_milliseconds)) {
+        if(!control.run_for(step_duration)) {
             return exit_runtime_error;
         }
 

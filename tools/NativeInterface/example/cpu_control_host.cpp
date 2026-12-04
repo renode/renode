@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include "native_host.hpp"
 
 using namespace native_host;
+using namespace std::chrono_literals;
 
 //  A host that controls the guest's CPU through the external control API.
 //  The guest counts its loop iterations in RAM, and a routine outside its
@@ -27,7 +29,6 @@ constexpr uint64_t marker_routine_address = 0x40000028;
 constexpr uint64_t iteration_count_address = 0x40100000;
 constexpr uint64_t access_request_address = 0x40100008;
 constexpr uint64_t marker_address = 0x40100010;
-constexpr uint64_t step_milliseconds = 1;
 
 //  Thrown when an operation fails, after the operation has reported its error.
 struct operation_failed : std::exception { };
@@ -83,7 +84,7 @@ public:
 
     void run()
     {
-        require_success(control.run_for(step_milliseconds));
+        require_success(control.run_for(1ms));
     }
 
     bool has_cpu(const char *name)

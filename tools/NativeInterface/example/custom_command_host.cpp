@@ -1,4 +1,5 @@
 #include <atomic>
+#include <chrono>
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
@@ -9,6 +10,7 @@
 #include "native_host.hpp"
 
 using namespace native_host;
+using namespace std::chrono_literals;
 
 constexpr const char *machine_name = "custom-commands";
 constexpr const char *peripheral_name = "sysbus.dut";
@@ -66,7 +68,7 @@ int main(int argc, char *argv[])
         return exit_setup_error;
     }
 
-    if(!control.run_for(1)) {
+    if(!control.run_for(1ms)) {
         return exit_runtime_error;
     }
 

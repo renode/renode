@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
@@ -6,6 +7,7 @@
 #include "native_host.hpp"
 
 using namespace native_host;
+using namespace std::chrono_literals;
 
 //  A host that runs in lockstep with Renode by calling renode_run_for() on the main thread, while
 //  the device serves the guest's accesses on threads of its own. The device serves the guest's
@@ -18,7 +20,6 @@ constexpr uint32_t data_word = 0xcafe0001;
 
 constexpr const char *machine_name = "lockstep";
 constexpr const char *peripheral_name = "sysbus.dut";
-constexpr uint64_t step_milliseconds = 1;
 
 struct dut_state {
     std::mutex mutex;
@@ -72,7 +73,7 @@ int main(int argc, char *argv[])
     }
 
     while(test_running(state)) {
-        if(!control.run_for(step_milliseconds)) {
+        if(!control.run_for(1ms)) {
             return exit_runtime_error;
         }
     }

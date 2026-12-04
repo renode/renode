@@ -12,6 +12,7 @@
 #include "native_host.hpp"
 
 using namespace native_host;
+using namespace std::chrono_literals;
 
 //  A host that controls the guest's machine through the external control API.
 //  The guest counts its starts in RAM, and on the host's request it writes to the
@@ -23,7 +24,6 @@ constexpr const char *peripheral_name = "sysbus.dut";
 
 constexpr uint64_t start_count_address = 0x40100000;
 constexpr uint64_t access_request_address = 0x40100008;
-constexpr uint64_t step_milliseconds = 1;
 constexpr std::chrono::seconds wait_timeout(10);
 constexpr std::chrono::milliseconds poll_interval(1);
 
@@ -84,7 +84,7 @@ public:
 
     void run()
     {
-        require_success(control.run_for(step_milliseconds));
+        require_success(control.run_for(1ms));
     }
 
     void start()

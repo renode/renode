@@ -185,11 +185,11 @@ public:
         return check("set the quantum", renode_set_quantum(renode, time));
     }
 
-    //  Runs the emulation for `milliseconds` of virtual time and returns when the time has passed.
-    bool run_for(uint64_t milliseconds)
+    //  Runs the emulation for `duration` of virtual time and returns when the time has passed.
+    bool run_for(std::chrono::nanoseconds duration)
     {
         renode_time_t time;
-        if(!check("create the run time", renode_create_time(milliseconds, TU_MILLISECONDS, &time))) {
+        if(!check("create the run time", renode_create_time(duration.count(), TU_NANOSECONDS, &time))) {
             return false;
         }
         return check("run the emulation", renode_run_for(renode, time));
