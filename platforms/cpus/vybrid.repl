@@ -54,6 +54,7 @@ nvic: IRQControllers.NVIC @ sysbus 0xE000E000
 
 cpuM4: CPU.CortexM @ sysbus
     cpuType: "cortex-m4"
+    cpuId: 1
     nvic: nvic
     IsHalted: true
 
