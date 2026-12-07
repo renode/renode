@@ -205,10 +205,6 @@ static void check_set_pc_from_access(cpu_host &host)
     host.write_quad(access_request_address, 1);
     host.run();
 
-    //  Runs once more, because the PC changes at the next synchronization
-    //  point, which can be the end of the run that made the write.
-    host.run();
-
     expect(host.read_quad(marker_address) == 1,
            "the guest should have run the code at the PC that the device set, but it did not");
 }
