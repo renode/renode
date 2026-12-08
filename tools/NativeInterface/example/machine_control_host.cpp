@@ -28,9 +28,8 @@ struct reset_report {
     uint64_t start_count;
 };
 
-//  The host's connection to Renode and the handles that the scenarios use.
-class machine_host {
-public:
+//  The host's connection to Renode, the handle and the reset reports that the scenarios use.
+struct machine_host {
     void connect(const char *script_path)
     {
         const auto on_read = [](auto...) { return 0; };
@@ -39,26 +38,6 @@ public:
         control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
 
         bus = control.get_sysbus();
-    }
-
-    void run()
-    {
-        control.run_for(1ms);
-    }
-
-    void start()
-    {
-        control.start();
-    }
-
-    void pause()
-    {
-        control.pause();
-    }
-
-    void reset()
-    {
-        control.reset_machine();
     }
 
     //  Renode calls the callback during the reset, while the machine is paused,
@@ -73,21 +52,6 @@ public:
         });
     }
 
-    int reset_count() const
-    {
-        return reports;
-    }
-
-    reset_report last_reset() const
-    {
-        return last_report;
-    }
-
-    renode_time_t current_time()
-    {
-        return control.get_current_time();
-    }
-
     uint64_t read_quad(uint64_t address)
     {
         uint64_t value = 0;
@@ -100,7 +64,6 @@ public:
         require_success("write the memory", renode_sysbus_write(bus.get(), address, AW_QUAD_WORD, &value, 1));
     }
 
-private:
     handle<renode_bus_context_t> bus;
     std::atomic<int> reports { 0 };
     reset_report last_report = {};
@@ -126,10 +89,10 @@ template <typename Condition> static bool wait_until(Condition condition)
 static void check_reset(machine_host &host)
 {
     //  Starts the guest once first, so that only a restart can make the start count 2.
-    host.run();
+    host.control.run_for(1ms);
 
-    host.reset();
-    host.run();
+    host.control.reset_machine();
+    host.control.run_for(1ms);
 
     expect(host.read_quad(start_count_address) == 2, "the guest should have started again after the reset, but it did not");
 }
@@ -140,17 +103,17 @@ static void check_reset_callback(machine_host &host)
 {
     host.register_reset_callback();
     //  Starts the guest once first, so that a report with start count 1 shows no restart yet.
-    host.run();
+    host.control.run_for(1ms);
 
-    host.reset();
-    const int reports_before_run = host.reset_count();
-    const renode_time_t run_start = host.current_time();
-    host.run();
-    const renode_time_t run_end = host.current_time();
-    const reset_report report = host.last_reset();
+    host.control.reset_machine();
+    const int reports_before_run = host.reports;
+    const renode_time_t run_start = host.control.get_current_time();
+    host.control.run_for(1ms);
+    const renode_time_t run_end = host.control.get_current_time();
+    const reset_report report = host.last_report;
 
     expect(reports_before_run == 0, "the callback should not have run before the emulation ran again, but it did");
-    expect(host.reset_count() == 1, "the callback should have reported the reset once, but it did not");
+    expect(host.reports == 1, "the callback should have reported the reset once, but it did not");
     expect(run_start < report.time && report.time <= run_end,
            "the callback should have got a virtual time inside the run, but it did not");
     expect(report.start_count == 1, "the guest should not have started again before the callback, but it did");
@@ -161,29 +124,29 @@ static void check_reset_callback(machine_host &host)
 static void check_reset_while_running(machine_host &host)
 {
     host.register_reset_callback();
-    host.start();
+    host.control.start();
 
     expect(wait_until([&host] { return host.read_quad(start_count_address) == 1; }),
            "the guest should have started, but it did not");
-    host.reset();
-    expect(wait_until([&host] { return host.reset_count() == 1; }),
+    host.control.reset_machine();
+    expect(wait_until([&host] { return host.reports == 1; }),
            "the callback should have reported the reset of the running machine, but it did not");
     expect(wait_until([&host] { return host.read_quad(start_count_address) == 2; }),
            "the guest should have started again after the reset, but it did not");
-    host.pause();
+    host.control.pause();
 
-    expect(host.reset_count() == 1, "the callback should have reported the reset once, but it did not");
-    expect(host.last_reset().start_count == 1, "the guest should not have started again before the callback, but it did");
+    expect(host.reports == 1, "the callback should have reported the reset once, but it did not");
+    expect(host.last_report.start_count == 1, "the guest should not have started again before the callback, but it did");
 }
 
 //  The device resets the machine while it serves the guest's write.
 static void check_reset_from_access(machine_host &host)
 {
     //  Starts the guest once first, so that only a restart can make the start count 2.
-    host.run();
+    host.control.run_for(1ms);
 
     host.write_quad(access_request_address, 1);
-    host.run();
+    host.control.run_for(1ms);
 
     expect(host.read_quad(start_count_address) == 2,
            "the guest should have started again after the reset by the device, but it did not");
