@@ -19,7 +19,7 @@ interface renode_ahb_if #(
   import renode_ahb_pkg::*;
 
   localparam int unsigned StrobeWidth = (DataWidth / 8);
-  localparam longint data_bus_bytes = (longint'(DataWidth) + 7) / 8;
+  localparam longint DataBusBytes = (longint'(DataWidth) + 7) / 8;
 
   typedef logic [AddressWidth-1:0] address_t;
   typedef logic [DataWidth-1:0] data_t;
@@ -86,31 +86,41 @@ interface renode_ahb_if #(
     endcase
   endfunction
 
-  function automatic longint le_byte_lane_offset(renode_pkg::address_t address, transfer_size_t size);
+  function automatic longint le_byte_lane_offset(renode_pkg::address_t address);
     // NOTE: following section 6.2.1 AMBA AHB spec
-    longint byte_lane = address - (address / data_bus_bytes) * data_bus_bytes;
+    longint byte_lane = address - (address / DataBusBytes) * DataBusBytes;
+
+    // Exploiting little-endianness; we don't need to adapt to transfer-size
     return byte_lane;
   endfunction
 
-  function automatic longint be8_byte_lane_offset(renode_pkg::address_t address, transfer_size_t size);
+  function automatic longint be8_byte_lane_offset(renode_pkg::address_t address);
     // NOTE: following section 6.2.2 AMBA AHB spec
-    return le_byte_lane_offset(address, size);
+    return le_byte_lane_offset(address);
   endfunction
 
   function automatic longint be32_byte_lane_offset(renode_pkg::address_t address, transfer_size_t size);
     // NOTE: following section 6.2.3 AMBA AHB spec
-    longint data_bus_bytes = (longint'(DataWidth) + 7) / 8;
-    longint address_offset = address - (address / data_bus_bytes) * data_bus_bytes;
+    longint address_offset = address - (address / DataBusBytes) * DataBusBytes;
     longint word_offset = (address_offset / 4) * 4;
-    longint byte_offset = address_offset - word_offset;
-    return word_offset + 3 - byte_offset;
+
+    // Adapt the offset to the width of the transfer
+    longint msb_offset = address_offset - word_offset; // offset of MSB
+    longint lsb_offset = msb_offset + longint'(transfer_size_to_bytes(size)) - 1; // offset of LSB
+
+    return word_offset + 3 - lsb_offset;
   endfunction
 
 
   function automatic longint byte_lane_offset(renode_pkg::address_t address, transfer_size_t size);
+    // Regardless of endianness, all logic assumes addresses are aligned to
+    // the transfer size
+    if (address % renode_pkg::address_t'(transfer_size_to_bytes(size)) != 0)
+      $error("Address %x not aligned with transfer size %d", address, size);
+
     case (BusEndianness)
-      LittleEndian: return le_byte_lane_offset(address, size);
-      ByteInvariantBigEndian: return be8_byte_lane_offset(address, size);
+      LittleEndian: return le_byte_lane_offset(address);
+      ByteInvariantBigEndian: return be8_byte_lane_offset(address);
       WordInvariantBigEndian: return be32_byte_lane_offset(address, size);
     endcase
   endfunction
