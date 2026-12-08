@@ -1097,90 +1097,90 @@ namespace Antmicro.Renode.PlatformDescription
             }
             foreach(var registrationInfo in entry.RegistrationInfos)
             {
-                if(registrationInfo.Register == null)
+                try
                 {
-                    // registration canceling entry (i.e. @none)
-                    // it may not coexist with other entries, so we return
-                    return true;
-                }
-                var register = variableStore.GetVariableFromReference(registrationInfo.Register).Value;
-                var registrationPoints = new List<IRegistrationPoint>();
-                if(registrationInfo.Constructor != null)
-                {
-                    var constructorParameters = registrationInfo.Constructor.GetParameters();
-                    var constructorParameterValues = new object[constructorParameters.Length];
-                    int i;
-                    if(registrationInfo.ConvertedValue == null)
+                    if(registrationInfo.Register == null)
                     {
-                        i = 0;
+                        // registration canceling entry (i.e. @none)
+                        // it may not coexist with other entries, so we return
+                        return true;
                     }
-                    else
+                    var register = variableStore.GetVariableFromReference(registrationInfo.Register).Value;
+                    var registrationPoints = new List<IRegistrationPoint>();
+                    if(registrationInfo.Constructor != null)
                     {
-                        constructorParameterValues[0] = registrationInfo.ConvertedValue;
-                        i = 1;
-                    }
-                    for(; i < constructorParameters.Length; i++)
-                    {
-                        FillDefaultParameter(ref constructorParameterValues[i], constructorParameters[i]);
-                    }
-                    registrationPoints.Add((IRegistrationPoint)registrationInfo.Constructor.Invoke(constructorParameterValues));
-                }
-                else
-                {
-                    var referenceRegPoint = registrationInfo.RegistrationPoint as ReferenceValue;
-                    var objectRegPoint = registrationInfo.RegistrationPoint as ObjectValue;
-                    if(referenceRegPoint != null)
-                    {
-                        registrationPoints.Add((IRegistrationPoint)variableStore.GetVariableFromReference(referenceRegPoint).Value);
-                    }
-                    else if(objectRegPoint != null)
-                    {
-                        var registrationPoint = (IRegistrationPoint)CreateFromObjectValue(objectRegPoint);
-                        if(registrationPoint is IConditionalRegistration cr && cr.Condition != null && !machine.IgnorePeripheralRegistrationConditions)
+                        var constructorParameters = registrationInfo.Constructor.GetParameters();
+                        var constructorParameterValues = new object[constructorParameters.Length];
+                        int i;
+                        if(registrationInfo.ConvertedValue == null)
                         {
-                            // Split it into simple registration points (one condition per) for each initiator
-                            var condition = AccessConditionParser.ParseCondition(cr.Condition);
-                            var conditionPerInitiator = AccessConditionParser.EvaluateWithStateBits(condition, CreateStateBitsGetter(register));
-                            foreach(var initiatorName in conditionPerInitiator.Keys)
-                            {
-                                IPeripheral initiator = null;
-                                // The empty string is used as a placeholder initiator name, the conditions grouped under it
-                                // should be global (that is have no initiator condition). The created conditional registrations
-                                // will have Initiator == null.
-                                if(!string.IsNullOrEmpty(initiatorName))
-                                {
-                                    initiator = variableStore.GetVariableInLocalScope(initiatorName).Value as IPeripheral;
-                                    if(initiator == null)
-                                    {
-                                        throw new RecoverableException($"Initiator '{initiatorName}' is not a peripheral");
-                                    }
-                                }
-                                foreach(var initiatorCond in conditionPerInitiator[initiatorName])
-                                {
-                                    registrationPoints.Add(cr.WithInitiatorAndStateMask(initiator, initiatorCond));
-                                }
-                            }
+                            i = 0;
                         }
                         else
                         {
-                            // If IgnorePeripheralRegistrationConditions is set, the point is added as-is, without
-                            // transforming Condition into StateMask, so the condition is inert.
-                            registrationPoints.Add(registrationPoint);
+                            constructorParameterValues[0] = registrationInfo.ConvertedValue;
+                            i = 1;
                         }
-                        UpdatePropertiesAndInterruptsOnUpdateQueue();
+                        for(; i < constructorParameters.Length; i++)
+                        {
+                            FillDefaultParameter(ref constructorParameterValues[i], constructorParameters[i]);
+                        }
+                        registrationPoints.Add((IRegistrationPoint)registrationInfo.Constructor.Invoke(constructorParameterValues));
                     }
                     else
                     {
-                        // it might be that this is real NullRegistrationPoint
-                        if(registrationInfo.RegistrationPoint != null)
+                        var referenceRegPoint = registrationInfo.RegistrationPoint as ReferenceValue;
+                        var objectRegPoint = registrationInfo.RegistrationPoint as ObjectValue;
+                        if(referenceRegPoint != null)
                         {
-                            HandleInternalError(registrationInfo.RegistrationPoint);
+                            registrationPoints.Add((IRegistrationPoint)variableStore.GetVariableFromReference(referenceRegPoint).Value);
                         }
-                        registrationPoints.Add(NullRegistrationPoint.Instance);
+                        else if(objectRegPoint != null)
+                        {
+                            var registrationPoint = (IRegistrationPoint)CreateFromObjectValue(objectRegPoint);
+                            if(registrationPoint is IConditionalRegistration cr && cr.Condition != null && !machine.IgnorePeripheralRegistrationConditions)
+                            {
+                                // Split it into simple registration points (one condition per) for each initiator
+                                var condition = AccessConditionParser.ParseCondition(cr.Condition);
+                                var conditionPerInitiator = AccessConditionParser.EvaluateWithStateBits(condition, CreateStateBitsGetter(register));
+                                foreach(var initiatorName in conditionPerInitiator.Keys)
+                                {
+                                    IPeripheral initiator = null;
+                                    // The empty string is used as a placeholder initiator name, the conditions grouped under it
+                                    // should be global (that is have no initiator condition). The created conditional registrations
+                                    // will have Initiator == null.
+                                    if(!string.IsNullOrEmpty(initiatorName))
+                                    {
+                                        initiator = variableStore.GetVariableInLocalScope(initiatorName).Value as IPeripheral;
+                                        if(initiator == null)
+                                        {
+                                            throw new RecoverableException($"Initiator '{initiatorName}' is not a peripheral");
+                                        }
+                                    }
+                                    foreach(var initiatorCond in conditionPerInitiator[initiatorName])
+                                    {
+                                        registrationPoints.Add(cr.WithInitiatorAndStateMask(initiator, initiatorCond));
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                // If IgnorePeripheralRegistrationConditions is set, the point is added as-is, without
+                                // transforming Condition into StateMask, so the condition is inert.
+                                registrationPoints.Add(registrationPoint);
+                            }
+                            UpdatePropertiesAndInterruptsOnUpdateQueue();
+                        }
+                        else
+                        {
+                            // it might be that this is real NullRegistrationPoint
+                            if(registrationInfo.RegistrationPoint != null)
+                            {
+                                HandleInternalError(registrationInfo.RegistrationPoint);
+                            }
+                            registrationPoints.Add(NullRegistrationPoint.Instance);
+                        }
                     }
-                }
-                try
-                {
                     foreach(var registrationPoint in registrationPoints)
                     {
                         registrationInfo.RegistrationInterface.GetMethod("Register").Invoke(register, new[] { entry.Variable.Value, registrationPoint });
