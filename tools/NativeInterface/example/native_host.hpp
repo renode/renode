@@ -122,6 +122,43 @@ handle<T> get_handle(const char *operation, Function function, Arguments... argu
     return handle<T>(result);
 }
 
+//  A CPU of the machine.
+class cpu_handle {
+public:
+    cpu_handle() = default;
+    explicit cpu_handle(handle<renode_cpu_t> cpu)
+        : cpu(std::move(cpu))
+    {
+    }
+
+    uint64_t get_pc()
+    {
+        uint64_t pc = 0;
+        require_success("get the PC", renode_get_cpu_pc(cpu.get(), &pc));
+        return pc;
+    }
+
+    void set_pc(uint64_t pc)
+    {
+        require_success("set the PC", renode_set_cpu_pc(cpu.get(), pc));
+    }
+
+    bool is_halted()
+    {
+        bool halted = false;
+        require_success("get the halted state", renode_is_cpu_halted(cpu.get(), &halted));
+        return halted;
+    }
+
+    void set_halted(bool halted)
+    {
+        require_success("set the halted state", renode_set_cpu_halted(cpu.get(), halted));
+    }
+
+private:
+    handle<renode_cpu_t> cpu;
+};
+
 //  The system bus of the machine. Each access transfers one `T`, an unsigned
 //  integer whose size in bytes sets the access width.
 class sysbus_handle {
@@ -229,9 +266,9 @@ public:
         return get_handle<renode_gpio_t>("get the GPIO", renode_get_gpio, machine.get(), name);
     }
 
-    handle<renode_cpu_t> get_cpu(const char *name)
+    cpu_handle get_cpu(const char *name)
     {
-        return get_handle<renode_cpu_t>("get the CPU", renode_get_cpu, machine.get(), name);
+        return cpu_handle(get_handle<renode_cpu_t>("get the CPU", renode_get_cpu, machine.get(), name));
     }
 
     sysbus_handle get_sysbus()

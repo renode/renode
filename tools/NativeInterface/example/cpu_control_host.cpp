@@ -31,38 +31,14 @@ struct cpu_host {
     {
         const auto on_read = [](auto...) { return 0; };
         //  Sets the PC during the guest's write, which only the set-pc-from-access scenario requests.
-        const auto on_write = [this](auto...) { set_pc(marker_routine_address); };
+        const auto on_write = [this](auto...) { cpu.set_pc(marker_routine_address); };
         control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
 
         cpu = control.get_cpu(cpu_name);
         bus = control.get_sysbus();
     }
 
-    uint64_t get_pc()
-    {
-        uint64_t pc = 0;
-        require_success("get the PC", renode_get_cpu_pc(cpu.get(), &pc));
-        return pc;
-    }
-
-    void set_pc(uint64_t pc)
-    {
-        require_success("set the PC", renode_set_cpu_pc(cpu.get(), pc));
-    }
-
-    bool is_halted()
-    {
-        bool halted = false;
-        require_success("get the halted state", renode_is_cpu_halted(cpu.get(), &halted));
-        return halted;
-    }
-
-    void set_halted(bool halted)
-    {
-        require_success("set the halted state", renode_set_cpu_halted(cpu.get(), halted));
-    }
-
-    handle<renode_cpu_t> cpu;
+    cpu_handle cpu;
     sysbus_handle bus;
     //  Declared last, so that it disconnects from Renode, which stops
     //  the callbacks, before the members that they use are destroyed.
@@ -86,7 +62,7 @@ static void check_not_a_cpu(cpu_host &host)
 static void check_pc(cpu_host &host)
 {
     host.control.run_for(1ms);
-    const uint64_t pc = host.get_pc();
+    const uint64_t pc = host.cpu.get_pc();
 
     std::fprintf(stderr, "PC: 0x%" PRIx64 "\n", pc);
     expect(loop_start <= pc && pc < loop_end, "the PC should be inside the guest's loop, but it is not");
@@ -96,7 +72,7 @@ static void check_pc(cpu_host &host)
 static void check_set_pc(cpu_host &host)
 {
     host.control.run_for(1ms);
-    host.set_pc(marker_routine_address);
+    host.cpu.set_pc(marker_routine_address);
     host.control.run_for(1ms);
 
     expect(host.bus.read<uint64_t>(marker_address) == 1,
@@ -107,10 +83,10 @@ static void check_set_pc(cpu_host &host)
 static void check_halted_state(cpu_host &host)
 {
     host.control.run_for(1ms);
-    const bool halted_before = host.is_halted();
+    const bool halted_before = host.cpu.is_halted();
 
-    host.set_halted(true);
-    const bool halted_after = host.is_halted();
+    host.cpu.set_halted(true);
+    const bool halted_after = host.cpu.is_halted();
 
     expect(!halted_before && halted_after, "the halted state should follow renode_set_cpu_halted(), but it does not");
 }
@@ -119,7 +95,7 @@ static void check_halted_state(cpu_host &host)
 static void check_halt(cpu_host &host)
 {
     host.control.run_for(1ms);
-    host.set_halted(true);
+    host.cpu.set_halted(true);
     const uint64_t iterations_before = host.bus.read<uint64_t>(iteration_count_address);
 
     host.control.run_for(1ms);
@@ -132,10 +108,10 @@ static void check_halt(cpu_host &host)
 static void check_resume(cpu_host &host)
 {
     host.control.run_for(1ms);
-    host.set_halted(true);
+    host.cpu.set_halted(true);
     const uint64_t iterations_halted = host.bus.read<uint64_t>(iteration_count_address);
 
-    host.set_halted(false);
+    host.cpu.set_halted(false);
     host.control.run_for(1ms);
     const uint64_t iterations_after = host.bus.read<uint64_t>(iteration_count_address);
 
