@@ -19,6 +19,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 #include "renode_api.h"
@@ -121,6 +122,40 @@ handle<T> get_handle(const char *operation, Function function, Arguments... argu
     return handle<T>(result);
 }
 
+//  The system bus of the machine. Each access transfers one `T`, an unsigned
+//  integer whose size in bytes sets the access width.
+class sysbus_handle {
+public:
+    sysbus_handle() = default;
+    explicit sysbus_handle(handle<renode_bus_context_t> bus)
+        : bus(std::move(bus))
+    {
+    }
+
+    template <typename T> T read(uint64_t address)
+    {
+        T value = 0;
+        require_success("read the memory", renode_sysbus_read(bus.get(), address, access_width<T>(), &value, 1));
+        return value;
+    }
+
+    template <typename T> void write(uint64_t address, T value)
+    {
+        require_success("write the memory", renode_sysbus_write(bus.get(), address, access_width<T>(), &value, 1));
+    }
+
+private:
+    template <typename T> static constexpr renode_access_width_t access_width()
+    {
+        static_assert(std::is_unsigned_v<T> && (sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8),
+                      "an access transfers an unsigned integer of 1, 2, 4 or 8 bytes");
+        //  The value of each access width is its size in bytes.
+        return static_cast<renode_access_width_t>(sizeof(T));
+    }
+
+    handle<renode_bus_context_t> bus;
+};
+
 //  Serves the guest's read of `size` bytes at `address` by returning their value.
 //  An exception that it throws makes the access fail.
 using read_handler = std::function<uint64_t(uint64_t address, uint32_t size)>;
@@ -199,9 +234,9 @@ public:
         return get_handle<renode_cpu_t>("get the CPU", renode_get_cpu, machine.get(), name);
     }
 
-    handle<renode_bus_context_t> get_sysbus()
+    sysbus_handle get_sysbus()
     {
-        return get_handle<renode_bus_context_t>("get the system bus", renode_get_sysbus, machine.get());
+        return sysbus_handle(get_handle<renode_bus_context_t>("get the system bus", renode_get_sysbus, machine.get()));
     }
 
     void reset_machine()

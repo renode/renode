@@ -19,14 +19,14 @@ constexpr const char *machine_name = "lockstep";
 constexpr const char *peripheral_name = "sysbus.dut";
 
 struct dut_state {
-    handle<renode_bus_context_t> bus;
+    sysbus_handle bus;
     test_result result;
 };
 
 static void dut_write(dut_state &state, uint64_t address, uint32_t, uint64_t value)
 {
     if(address == start_address) {
-        require_success("write the data", renode_sysbus_write(state.bus.get(), data_address, AW_DOUBLE_WORD, &data_word, 1));
+        state.bus.write(data_address, data_word);
     } else if(address == test_end_address) {
         state.result.report(value);
     }

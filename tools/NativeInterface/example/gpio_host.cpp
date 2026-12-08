@@ -26,7 +26,7 @@ constexpr int gpio_output = 1;
 struct dut_state {
     std::atomic<bool> output_state = false;
     handle<renode_gpio_t> gpio;
-    handle<renode_bus_context_t> bus;
+    sysbus_handle bus;
     test_result result;
 };
 
@@ -48,7 +48,7 @@ static uint64_t dut_read(dut_state &state, uint64_t address, uint32_t)
 static void dut_write(dut_state &state, uint64_t address, uint32_t, uint64_t value)
 {
     if(address == start_address) {
-        require_success("write the data", renode_sysbus_write(state.bus.get(), data_address, AW_DOUBLE_WORD, &data_word, 1));
+        state.bus.write(data_address, data_word);
         set_gpio_input(state.gpio.get(), true);
         set_gpio_input(state.gpio.get(), false);
     } else if(address == test_end_address) {

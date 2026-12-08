@@ -62,20 +62,8 @@ struct cpu_host {
         require_success("set the halted state", renode_set_cpu_halted(cpu.get(), halted));
     }
 
-    uint64_t read_quad(uint64_t address)
-    {
-        uint64_t value = 0;
-        require_success("read the memory", renode_sysbus_read(bus.get(), address, AW_QUAD_WORD, &value, 1));
-        return value;
-    }
-
-    void write_quad(uint64_t address, uint64_t value)
-    {
-        require_success("write the memory", renode_sysbus_write(bus.get(), address, AW_QUAD_WORD, &value, 1));
-    }
-
     handle<renode_cpu_t> cpu;
-    handle<renode_bus_context_t> bus;
+    sysbus_handle bus;
     //  Declared last, so that it disconnects from Renode, which stops
     //  the callbacks, before the members that they use are destroyed.
     external_control control;
@@ -111,7 +99,8 @@ static void check_set_pc(cpu_host &host)
     host.set_pc(marker_routine_address);
     host.control.run_for(1ms);
 
-    expect(host.read_quad(marker_address) == 1, "the guest should have run the code at the PC that the host set, but it did not");
+    expect(host.bus.read<uint64_t>(marker_address) == 1,
+           "the guest should have run the code at the PC that the host set, but it did not");
 }
 
 //  The halted state follows the host's calls of renode_set_cpu_halted().
@@ -131,10 +120,10 @@ static void check_halt(cpu_host &host)
 {
     host.control.run_for(1ms);
     host.set_halted(true);
-    const uint64_t iterations_before = host.read_quad(iteration_count_address);
+    const uint64_t iterations_before = host.bus.read<uint64_t>(iteration_count_address);
 
     host.control.run_for(1ms);
-    const uint64_t iterations_after = host.read_quad(iteration_count_address);
+    const uint64_t iterations_after = host.bus.read<uint64_t>(iteration_count_address);
 
     expect(iterations_after == iterations_before, "the halted CPU should not have executed the guest's loop, but it did");
 }
@@ -144,11 +133,11 @@ static void check_resume(cpu_host &host)
 {
     host.control.run_for(1ms);
     host.set_halted(true);
-    const uint64_t iterations_halted = host.read_quad(iteration_count_address);
+    const uint64_t iterations_halted = host.bus.read<uint64_t>(iteration_count_address);
 
     host.set_halted(false);
     host.control.run_for(1ms);
-    const uint64_t iterations_after = host.read_quad(iteration_count_address);
+    const uint64_t iterations_after = host.bus.read<uint64_t>(iteration_count_address);
 
     expect(iterations_after > iterations_halted, "the CPU should have run again after the halt, but it did not");
 }
@@ -157,10 +146,10 @@ static void check_resume(cpu_host &host)
 static void check_set_pc_from_access(cpu_host &host)
 {
     host.control.run_for(1ms);
-    host.write_quad(access_request_address, 1);
+    host.bus.write<uint64_t>(access_request_address, 1);
     host.control.run_for(1ms);
 
-    expect(host.read_quad(marker_address) == 1,
+    expect(host.bus.read<uint64_t>(marker_address) == 1,
            "the guest should have run the code at the PC that the device set, but it did not");
 }
 
