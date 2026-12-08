@@ -37,12 +37,12 @@ namespace Antmicro.Renode.WebSockets.Misc
             return WebSocketAPIUtils.CreateActionResponse(data);
         }
 
-        public static Dictionary<string, string[]> GetMeasurands(IPeripheral peripheral)
+        public static Dictionary<string, MeasurandInfo> GetMeasurands(IPeripheral peripheral)
         {
             var sensorType = peripheral.GetType();
             var resdSampleSourceTypes = sensorType.FindInterfaces((type, _) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IRESDSampleSource<>), null);
 
-            var measurands = new Dictionary<string, string[]>();
+            var measurands = new Dictionary<string, MeasurandInfo>();
 
             foreach(var resdSampleSourceType in resdSampleSourceTypes)
             {
@@ -53,19 +53,36 @@ namespace Antmicro.Renode.WebSockets.Misc
                     continue;
                 }
 
-                var types = new List<string>();
-                types.Add("raw");
+                var readOnly = (bool)resdSampleSourceType
+                    .GetProperty(nameof(IRESDSampleSource<>.ReadOnly))
+                    .GetValue(peripheral);
 
-                if(peripheral is IHasBounds)
+                var info = new MeasurandInfo()
                 {
-                    types.Add("percent");
+                    ReadOnly = readOnly
+                };
+
+                if(peripheral is IHasBounds peripheralWithBounds)
+                {
+                    var (minimum, maximum) = peripheralWithBounds.Bounds;
+                    info.Percent = new PercentTypeInfo
+                    {
+                        MinimumValue = minimum,
+                        MaximumValue = maximum,
+                    };
                 }
 
-                if(peripheral is IHasNamedValues)
+                if(peripheral is IHasNamedValues peripheralWithNamedValues)
                 {
-                    types.Add("discrete");
+                    var namedValues = peripheralWithNamedValues.NamedValues
+                        .ToDictionary(entry => entry.Key, entry => RESDSampleToWSObject(entry.Value));
+
+                    info.Discrete = new DiscreteTypeInfo
+                    {
+                        NamedValues = namedValues
+                    };
                 }
-                measurands[measurand] = types.ToArray();
+                measurands[measurand] = info;
             }
 
             foreach(var (measurand, legacyInterface) in MeasurandExceptions)
@@ -81,7 +98,7 @@ namespace Antmicro.Renode.WebSockets.Misc
                 }
 
                 // NOTE: Legacy sensors support only 'raw' type
-                measurands[measurand] = ["raw"];
+                measurands[measurand] = new MeasurandInfo() { ReadOnly = false };
             }
 
             return measurands;
@@ -149,12 +166,12 @@ namespace Antmicro.Renode.WebSockets.Misc
                 break;
 
             case "percent":
-                if(peripheral is not IHasBounds)
+                if(peripheral is not IHasBounds peripheralWithBounds)
                 {
                     return WebSocketAPIUtils.CreateEmptyActionResponse($"{peripheral.GetName()} doesn't support 'percent'");
                 }
 
-                var (lower, upper) = (peripheral as IHasBounds).Bounds;
+                var (lower, upper) = peripheralWithBounds.Bounds;
                 Func<long, long> mapValue = (value) => (long)(upper - lower) * long.Clamp(value, 0, 100_000) / 100_000 + (long)lower;
 
                 if(data.Type == JTokenType.Object && data.ToObject<Vector3>() is Vector3 vectorSample)
@@ -171,8 +188,7 @@ namespace Antmicro.Renode.WebSockets.Misc
                 break;
 
             case "discrete":
-                var peripheralWithNamedValues = peripheral as IHasNamedValues;
-                if(peripheralWithNamedValues is null)
+                if(peripheral is not IHasNamedValues peripheralWithNamedValues)
                 {
                     return WebSocketAPIUtils.CreateEmptyActionResponse($"{peripheral.GetName()} doesn't support 'discrete'");
                 }
@@ -292,7 +308,8 @@ namespace Antmicro.Renode.WebSockets.Misc
             if(MeasurandToRESDSample.TryGetValue(measurand, out var sourceType) &&
                 peripheral.GetType().IsAssignableTo(typeof(IRESDSampleSource<>).MakeGenericType(new[] { sourceType })))
             {
-                sample = RESDSampleGetter(measurand, peripheral);
+                var resdSample = RESDSampleGetter(measurand, peripheral);
+                sample = RESDSampleToWSObject(resdSample);
                 return true;
             }
             else if(MeasurandExceptions.ContainsKey(measurand))
@@ -348,7 +365,6 @@ namespace Antmicro.Renode.WebSockets.Misc
             default:
                 throw new UnreachableException();
             }
-            ;
         }
 
         private static T GetRESDSampleFromSource<T>(object source)
@@ -359,32 +375,36 @@ namespace Antmicro.Renode.WebSockets.Misc
 
         private static object RESDSampleGetter(string type, object source)
         {
-            switch(type)
+            return type switch
             {
-            case "temperature":
-                return (long)GetRESDSampleFromSource<TemperatureSample>(source).Temperature;
-            case "acceleration":
-                var acceleration = GetRESDSampleFromSource<AccelerationSample>(source);
-                return new Vector3 { X = acceleration.AccelerationX, Y = acceleration.AccelerationY, Z = acceleration.AccelerationZ };
-            case "angular-rate":
-                var angularRate = GetRESDSampleFromSource<AngularRateSample>(source);
-                return new Vector3 { X = angularRate.AngularRateX, Y = angularRate.AngularRateY, Z = angularRate.AngularRateZ };
-            case "voltage":
-                return (long)GetRESDSampleFromSource<VoltageSample>(source).Voltage;
-            case "ecg":
-                return (long)GetRESDSampleFromSource<ECGSample>(source).ECG;
-            case "humidity":
-                return (long)GetRESDSampleFromSource<HumiditySample>(source).Humidity;
-            case "pressure":
-                return (long)GetRESDSampleFromSource<PressureSample>(source).Pressure;
-            case "magnetic-flux-density":
-                var magneticFlux = GetRESDSampleFromSource<MagneticSample>(source);
-                return new Vector3 { X = magneticFlux.MagneticFluxDensityX, Y = magneticFlux.MagneticFluxDensityY, Z = magneticFlux.MagneticFluxDensityZ };
-            case "illuminance":
-                return (long)GetRESDSampleFromSource<IlluminanceSample>(source).Illuminance;
-            default:
-                throw new UnreachableException();
-            }
+                "temperature" => GetRESDSampleFromSource<TemperatureSample>(source),
+                "acceleration" => GetRESDSampleFromSource<AccelerationSample>(source),
+                "angular-rate" => GetRESDSampleFromSource<AngularRateSample>(source),
+                "voltage" => GetRESDSampleFromSource<VoltageSample>(source),
+                "ecg" => GetRESDSampleFromSource<ECGSample>(source),
+                "humidity" => GetRESDSampleFromSource<HumiditySample>(source),
+                "pressure" => GetRESDSampleFromSource<PressureSample>(source),
+                "magnetic-flux-density" => GetRESDSampleFromSource<MagneticSample>(source),
+                "illuminance" => GetRESDSampleFromSource<IlluminanceSample>(source),
+                _ => throw new UnreachableException(),
+            };
+        }
+
+        private static object RESDSampleToWSObject(object value)
+        {
+            return value switch
+            {
+                TemperatureSample temperature => (long)temperature.Temperature,
+                AccelerationSample acceleration => new Vector3 { X = acceleration.AccelerationX, Y = acceleration.AccelerationY, Z = acceleration.AccelerationZ },
+                AngularRateSample angularRate => new Vector3 { X = angularRate.AngularRateX, Y = angularRate.AngularRateY, Z = angularRate.AngularRateZ },
+                VoltageSample voltage => (long)voltage.Voltage,
+                ECGSample ecg => (long)ecg.ECG,
+                HumiditySample humidity => (long)humidity.Humidity,
+                PressureSample pressure => (long)pressure.Pressure,
+                MagneticSample magneticFlux => new Vector3 { X = magneticFlux.MagneticFluxDensityX, Y = magneticFlux.MagneticFluxDensityY, Z = magneticFlux.MagneticFluxDensityZ },
+                IlluminanceSample illuminance => (long)illuminance.Illuminance,
+                _ => throw new UnreachableException()
+            };
         }
 
         private static readonly Dictionary<string, Type> MeasurandToRESDSample = new Dictionary<string, Type>
@@ -441,12 +461,40 @@ namespace Antmicro.Renode.WebSockets.Misc
             };
         }
 
+        public class MeasurandInfo
+        {
+            [JsonProperty(propertyName: "readOnly")]
+            public bool ReadOnly;
+
+            [JsonProperty(propertyName: "percent", NullValueHandling = NullValueHandling.Ignore)]
+            public PercentTypeInfo Percent;
+
+            [JsonProperty(propertyName: "discrete", NullValueHandling = NullValueHandling.Ignore)]
+            public DiscreteTypeInfo Discrete;
+        }
+
+        public class PercentTypeInfo
+        {
+            [JsonProperty(propertyName: "minimumValue")]
+            public object MinimumValue;
+
+            [JsonProperty(propertyName: "maximumValue")]
+            public object MaximumValue;
+        }
+
+        public class DiscreteTypeInfo
+        {
+            [JsonProperty(propertyName: "namedValues")]
+            public IDictionary<string, object> NamedValues;
+        }
+
         private class SensorInfo
         {
-            [JsonProperty("name")]
+            [JsonProperty(propertyName: "name")]
             public string Name;
-            [JsonProperty("measurands")]
-            public Dictionary<string, string[]> Measurands;
+
+            [JsonProperty(propertyName: "measurands")]
+            public Dictionary<string, MeasurandInfo> Measurands;
         }
 
         private class SensorSourceResponse
@@ -458,7 +506,7 @@ namespace Antmicro.Renode.WebSockets.Misc
             public object Value;
         }
 
-        private class Vector3
+        private class Vector3 : IComparable<Vector3>
         {
             public Vector3 Map(Func<long, int, long> f)
             {
@@ -480,12 +528,21 @@ namespace Antmicro.Renode.WebSockets.Misc
                 };
             }
 
+            public int CompareTo(Vector3 other)
+                => (X, Y, Z).CompareTo((other.X, other.Y, other.Z));
+
             [JsonProperty("x")]
             public long X;
             [JsonProperty("y")]
             public long Y;
             [JsonProperty("z")]
             public long Z;
+        }
+
+        private class BaseTypeInfo(string type)
+        {
+            [JsonProperty(propertyName: "type")]
+            public string Type = type;
         }
     }
 }
