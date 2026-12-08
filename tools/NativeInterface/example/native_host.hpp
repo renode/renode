@@ -193,6 +193,43 @@ private:
     handle<renode_bus_context_t> bus;
 };
 
+//  Gets the new state of a GPIO after it changes.
+using gpio_state_handler = std::function<void(bool state)>;
+
+//  A GPIO controller of the machine.
+class gpio_handle {
+public:
+    gpio_handle() = default;
+    explicit gpio_handle(handle<renode_gpio_t> gpio)
+        : gpio(std::move(gpio))
+    {
+    }
+
+    void set_state(int32_t index, bool state)
+    {
+        require_success("set the GPIO state", renode_set_gpio_state(gpio.get(), index, state));
+    }
+
+    void register_state_change_callback(int32_t index, gpio_state_handler on_change)
+    {
+        auto &handler = state_handlers.emplace_back(std::move(on_change));
+        require_success("register the GPIO state change callback",
+                        renode_register_gpio_state_change_callback(gpio.get(), index, &handler, report_state_change));
+    }
+
+private:
+    static void report_state_change(void *user_data, renode_gpio_event_data_t *event)
+    {
+        auto &handler = *static_cast<gpio_state_handler *>(user_data);
+        catch_exceptions([&handler, event] { handler(event->state); });
+    }
+
+    handle<renode_gpio_t> gpio;
+    //  Renode holds a pointer to each handler, and a list keeps the
+    //  address of each handler when the list grows or moves.
+    std::list<gpio_state_handler> state_handlers;
+};
+
 //  Serves the guest's read of `size` bytes at `address` by returning their value.
 //  An exception that it throws makes the access fail.
 using read_handler = std::function<uint64_t(uint64_t address, uint32_t size)>;
@@ -261,9 +298,9 @@ public:
                         renode_register_sysbus_access_callback(proxy.get(), SYSBUS_CB_BOTH, AW_CB_ANY, this, serve_access));
     }
 
-    handle<renode_gpio_t> get_gpio(const char *name)
+    gpio_handle get_gpio(const char *name)
     {
-        return get_handle<renode_gpio_t>("get the GPIO", renode_get_gpio, machine.get(), name);
+        return gpio_handle(get_handle<renode_gpio_t>("get the GPIO", renode_get_gpio, machine.get(), name));
     }
 
     cpu_handle get_cpu(const char *name)

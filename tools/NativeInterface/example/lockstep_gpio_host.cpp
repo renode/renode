@@ -28,23 +28,19 @@ constexpr int step_count = 100;
 //  Each step is one quantum, so that the end of the step is the only synchronization point in it.
 constexpr std::chrono::milliseconds step_duration(1);
 
-static void on_gpio_output_change(void *user_data, renode_gpio_event_data_t *event)
-{
-    static_cast<std::atomic<bool> *>(user_data)->store(event->state);
-}
-
 int main(int argc, char *argv[])
 {
     std::atomic<bool> output_state = false;
+    gpio_handle gpio;
+    //  Declared after `gpio`, so that it disconnects from Renode, which
+    //  stops the callback, before `gpio` destroys the callback's handler.
     external_control control;
-    handle<renode_gpio_t> gpio;
 
     const auto set_up = [&] {
         control.connect(argv[1], machine_name);
         control.set_quantum(step_duration);
         gpio = control.get_gpio(gpio_peripheral_name);
-        require_success("register the GPIO output callback", renode_register_gpio_state_change_callback(
-                                                                 gpio.get(), gpio_output, &output_state, on_gpio_output_change));
+        gpio.register_state_change_callback(gpio_output, [&output_state](bool state) { output_state = state; });
     };
     const auto test = [&] {
         for(int step = 0; step < step_count; step++) {
@@ -52,7 +48,7 @@ int main(int argc, char *argv[])
             //  change callback that arrived a step late would leave the previous state, which the
             //  check catches.
             const bool input_state = step % 2 == 0;
-            require_success("set the GPIO input", renode_set_gpio_state(gpio.get(), gpio_input, input_state));
+            gpio.set_state(gpio_input, input_state);
 
             control.run_for(step_duration);
 

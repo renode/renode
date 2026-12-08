@@ -25,20 +25,10 @@ constexpr int gpio_output = 1;
 
 struct dut_state {
     std::atomic<bool> output_state = false;
-    handle<renode_gpio_t> gpio;
+    gpio_handle gpio;
     sysbus_handle bus;
     test_result result;
 };
-
-static void set_gpio_input(renode_gpio_t *gpio, bool state)
-{
-    require_success("set the GPIO input", renode_set_gpio_state(gpio, gpio_input, state));
-}
-
-static void on_gpio_output_change(void *user_data, renode_gpio_event_data_t *event)
-{
-    static_cast<dut_state *>(user_data)->output_state = event->state;
-}
 
 static uint64_t dut_read(dut_state &state, uint64_t address, uint32_t)
 {
@@ -49,8 +39,8 @@ static void dut_write(dut_state &state, uint64_t address, uint32_t, uint64_t val
 {
     if(address == start_address) {
         state.bus.write(data_address, data_word);
-        set_gpio_input(state.gpio.get(), true);
-        set_gpio_input(state.gpio.get(), false);
+        state.gpio.set_state(gpio_input, true);
+        state.gpio.set_state(gpio_input, false);
     } else if(address == test_end_address) {
         state.result.report(value);
     }
@@ -67,8 +57,8 @@ int main(int argc, char *argv[])
         control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
         state.gpio = control.get_gpio(gpio_peripheral_name);
         state.bus = control.get_sysbus();
-        require_success("register the GPIO output callback",
-                        renode_register_gpio_state_change_callback(state.gpio.get(), gpio_output, &state, on_gpio_output_change));
+        state.gpio.register_state_change_callback(gpio_output,
+                                                  [&state](bool output_state) { state.output_state = output_state; });
         control.start();
     };
     const auto test = [&] { state.result.wait_for_pass(); };
