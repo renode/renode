@@ -93,3 +93,66 @@ Should Not Repeat Hooks From Array Memory Using Virtual Addressing
     Create Log Tester               1  defaultPauseEmulation=true
     Wait For Log Entry              Hook Encountered
     Should Not Be In Log            Hook Encountered  # The hook should only be executed once
+
+Local Mapped Memory Registration Should Override A Global Array Memory Registration
+    ${platform}=                    Catenate  SEPARATOR=${\n}
+    ...                             cpu: CPU.ARMv7R @ sysbus { cpuType:"cortex-r8" }
+    ...                             mapped: Memory.MappedMemory @ {
+    ...                             ${SPACE*8}sysbus new Bus.BusPointRegistration { address: 0x0; cpu: cpu };
+    ...                             ${SPACE*8}sysbus 0x40000000
+    ...                             }
+    ...                             ${SPACE*4}size: 0x8000
+    ...                             array: Memory.ArrayMemory @ sysbus 0x0
+    ...                             ${SPACE*4}size: 0x8000
+
+    # The code below was compiled on https://godbolt.org/
+    # with ARM GCC 16.1.0 (unknown-eabi) and "-O3 -mcpu=cortex-r8" compiler flags.
+    # =======================
+    # #include <stdint.h>
+    #
+    # int main() {
+    #     while(1) {
+    #         for (volatile uint32_t memAddr=0x40000000ul; memAddr<0x40007000ul; memAddr+=4) {
+    #             *(volatile uint32_t *)memAddr = memAddr;
+    #         }
+    #     }
+    #     return 0;
+    # }
+    # =======================
+    ${program}=                     Catenate  SEPARATOR=${\n}
+    ...                             main:
+    ...                                mov r2, #28672
+    ...                                mov r0, #1073741824
+    ...                                sub sp, sp, #8
+    ...                                movt r2, 16384
+    ...                             .L4:
+    ...                                str r0, [sp, #4]
+    ...                                ldr r3, [sp, #4]
+    ...                                cmp r3, r2
+    ...                                bcs .L4
+    ...                             .L3:
+    ...                                ldr r3, [sp, #4]
+    ...                                ldr r1, [sp, #4]
+    ...                                str r1, [r3]
+    ...                                ldr r3, [sp, #4]
+    ...                                add r3, r3, #4
+    ...                                str r3, [sp, #4]
+    ...                                ldr r3, [sp, #4]
+    ...                                cmp r3, r2
+    ...                                bcc .L3
+    ...                                b .L4
+
+    Execute Command                 mach create
+    Execute Command                 machine LoadPlatformDescriptionFromString """${platform}"""
+    Execute Command                 cpu AssembleBlock 0x40007000 """${program}""" "armv7r"
+    Execute Command                 cpu PC 0x40007000
+    Execute Command                 cpu SP 0x7FFF
+
+    Execute Command                 sysbus LogPeripheralAccess mapped true
+    Execute Command                 sysbus LogPeripheralAccess array true
+
+    Create Log Tester               0
+    Execute Command                 emulation RunFor "0.003"
+    # No memory should be accessed through the IO path
+    Should Not Be In Log            ReadUInt32 from
+    Should Not Be In Log            WriteByte to
