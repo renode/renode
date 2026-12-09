@@ -34,18 +34,14 @@ int main(int argc, char *argv[])
     std::atomic<bool> output_state = false;
     machine_handle machine;
     gpio_handle gpio;
-    //  Declared after `gpio`, so that it disconnects from Renode, which
-    //  stops the callback, before `gpio` destroys the callback's handler.
-    external_control control;
 
-    const auto set_up = [&] {
-        control.connect(arguments.script_path);
+    const auto set_up = [&](external_control &control) {
         control.set_quantum(step_duration);
         machine = control.get_machine(machine_name);
         gpio = machine.get_gpio(gpio_peripheral_name);
         gpio.register_state_change_callback(gpio_output, [&output_state](bool state) { output_state = state; });
     };
-    const auto test = [&] {
+    const auto test = [&](external_control &control) {
         for(int step = 0; step < step_count; step++) {
             //  The input toggles in every step, so that every step changes the output. A state
             //  change callback that arrived a step late would leave the previous state, which the
@@ -59,5 +55,5 @@ int main(int argc, char *argv[])
                    "the GPIO output should have followed the input in step " + std::to_string(step) + ", but it did not");
         }
     };
-    return run_test(set_up, test);
+    return run_test(arguments.script_path, set_up, test);
 }

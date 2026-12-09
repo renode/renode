@@ -32,9 +32,7 @@ static int count_wrong_outputs(external_control &control, const char *address, c
 int main(int argc, char *argv[])
 {
     const host_arguments arguments = parse_arguments(argc, argv);
-    external_control control;
-    const auto set_up = [&] { control.connect(arguments.script_path); };
-    const auto test = [&] {
+    const auto test = [](external_control &control) {
         //  `get` waits for the other thread and passes on an exception that it throws.
         auto other = std::async(std::launch::async, count_wrong_outputs, std::ref(control), "0x40100004", "0x22222222");
         const int wrong = count_wrong_outputs(control, "0x40100000", "0x11111111");
@@ -44,5 +42,5 @@ int main(int argc, char *argv[])
                                                    " correct outputs, but " + std::to_string(wrong) + " and " +
                                                    std::to_string(other_wrong) + " were wrong");
     };
-    return run_test(set_up, test);
+    return run_test(arguments.script_path, [](external_control &) { }, test);
 }

@@ -51,14 +51,10 @@ int main(int argc, char *argv[])
     const host_arguments arguments = parse_arguments(argc, argv);
     dut_state state;
     machine_handle machine;
-    //  Declared last, so that it disconnects from Renode, which stops
-    //  the callbacks, before the objects that they use are destroyed.
-    external_control control;
     const auto on_read = [&state](auto... access) { return dut_read(state, access...); };
     const auto on_write = [&state](auto... access) { dut_write(state, access...); };
 
-    const auto set_up = [&] {
-        control.connect(arguments.script_path);
+    const auto set_up = [&](external_control &control) {
         machine = control.get_machine(machine_name);
         machine.register_access_callback(peripheral_name, on_read, on_write);
         state.gpio = machine.get_gpio(gpio_peripheral_name);
@@ -67,6 +63,6 @@ int main(int argc, char *argv[])
                                                   [&state](bool output_state) { state.output_state = output_state; });
         control.start();
     };
-    const auto test = [&] { state.result.wait_for_pass(); };
-    return run_test(set_up, test);
+    const auto test = [&](external_control &) { state.result.wait_for_pass(); };
+    return run_test(arguments.script_path, set_up, test);
 }

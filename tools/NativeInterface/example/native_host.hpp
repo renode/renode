@@ -505,19 +505,22 @@ inline host_arguments parse_arguments(int argc, char *argv[])
     return { argv[1], argc == 3 ? argv[2] : nullptr };
 }
 
-//  Runs a host's test and returns its exit code. `set_up` connects to Renode and gets
-//  the handles that `test` uses, and `test` runs the emulation and checks its behavior.
-template <typename SetUp, typename Test> exit_code run_test(SetUp set_up, Test test)
+//  Connects to Renode with the script and runs a host's test. `set_up` gets the handles that `test` uses,
+//  and `test` runs the emulation and checks its behavior. Returns the test's exit code. It disconnects
+//  before it returns, so the caller's objects that the callbacks use outlive the connection.
+template <typename SetUp, typename Test> exit_code run_test(const char *script_path, SetUp set_up, Test test)
 {
+    external_control control;
     try {
-        set_up();
+        control.connect(script_path);
+        set_up(control);
     } catch(const operation_failed &error) {
         std::fprintf(stderr, "setup error: %s\n", error.what());
         return exit_setup_error;
     }
 
     try {
-        test();
+        test(control);
         return exit_pass;
     } catch(const mismatch &error) {
         std::fprintf(stderr, "mismatch: %s\n", error.what());
@@ -530,11 +533,11 @@ template <typename SetUp, typename Test> exit_code run_test(SetUp set_up, Test t
 
 template <typename Host> struct scenario {
     const char *name;
-    void (*run)(Host &host);
+    void (*run)(Host &host, external_control &control);
 };
 
-//  Connects a `Host` to Renode with the script, then runs the scenario
-//  with the given name. Returns the exit code for `main`.
+//  Sets up a `Host` with the script, then runs the scenario with
+//  the given name. Returns the exit code for `main`.
 template <typename Host, std::size_t count>
 exit_code run_named_scenario(const char *script_path, const char *scenario_name, const scenario<Host> (&scenarios)[count])
 {
@@ -553,7 +556,9 @@ exit_code run_named_scenario(const char *script_path, const char *scenario_name,
     }
 
     Host host;
-    return run_test([&] { host.connect(script_path); }, [&] { selected->run(host); });
+    const auto set_up = [&host](external_control &control) { host.set_up(control); };
+    const auto run = [&host, selected](external_control &control) { selected->run(host, control); };
+    return run_test(script_path, set_up, run);
 }
 
 }  //  namespace native_host

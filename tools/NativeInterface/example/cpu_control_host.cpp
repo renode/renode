@@ -25,14 +25,13 @@ constexpr uint64_t iteration_count_address = 0x40100000;
 constexpr uint64_t access_request_address = 0x40100008;
 constexpr uint64_t marker_address = 0x40100010;
 
-//  The host's connection to Renode and the handles that the scenarios use.
+//  The handles that the scenarios use.
 struct cpu_host {
-    void connect(const char *script_path)
+    void set_up(external_control &control)
     {
         const auto on_read = [](auto...) { return 0; };
         //  Sets the PC during the guest's write, which only the set-pc-from-access scenario requests.
         const auto on_write = [this](auto...) { cpu.set_pc(marker_routine_address); };
-        control.connect(script_path);
         machine = control.get_machine(machine_name);
         machine.register_access_callback(peripheral_name, on_read, on_write);
 
@@ -43,13 +42,10 @@ struct cpu_host {
     machine_handle machine;
     cpu_handle cpu;
     sysbus_handle bus;
-    //  Declared last, so that it disconnects from Renode, which stops
-    //  the callbacks, before the members that they use are destroyed.
-    external_control control;
 };
 
 //  Renode gives no CPU handle for a peripheral that is not a CPU.
-static void check_not_a_cpu(cpu_host &host)
+static void check_not_a_cpu(cpu_host &host, external_control &)
 {
     try {
         host.machine.get_cpu(uart_name);
@@ -62,9 +58,9 @@ static void check_not_a_cpu(cpu_host &host)
 }
 
 //  The PC of the running guest is inside the guest's loop.
-static void check_pc(cpu_host &host)
+static void check_pc(cpu_host &host, external_control &control)
 {
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     const uint64_t pc = host.cpu.get_pc();
 
     std::fprintf(stderr, "PC: 0x%" PRIx64 "\n", pc);
@@ -72,20 +68,20 @@ static void check_pc(cpu_host &host)
 }
 
 //  The guest runs its marker routine after the host sets the PC to it.
-static void check_set_pc(cpu_host &host)
+static void check_set_pc(cpu_host &host, external_control &control)
 {
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     host.cpu.set_pc(marker_routine_address);
-    host.control.run_for(1ms);
+    control.run_for(1ms);
 
     expect(host.bus.read<uint64_t>(marker_address) == 1,
            "the guest should have run the code at the PC that the host set, but it did not");
 }
 
 //  The halted state follows the host's calls of renode_set_cpu_halted().
-static void check_halted_state(cpu_host &host)
+static void check_halted_state(cpu_host &host, external_control &control)
 {
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     const bool halted_before = host.cpu.is_halted();
 
     host.cpu.set_halted(true);
@@ -95,38 +91,38 @@ static void check_halted_state(cpu_host &host)
 }
 
 //  A halted CPU executes no instructions while virtual time passes.
-static void check_halt(cpu_host &host)
+static void check_halt(cpu_host &host, external_control &control)
 {
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     host.cpu.set_halted(true);
     const uint64_t iterations_before = host.bus.read<uint64_t>(iteration_count_address);
 
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     const uint64_t iterations_after = host.bus.read<uint64_t>(iteration_count_address);
 
     expect(iterations_after == iterations_before, "the halted CPU should not have executed the guest's loop, but it did");
 }
 
 //  A CPU that is no longer halted executes the guest's loop again.
-static void check_resume(cpu_host &host)
+static void check_resume(cpu_host &host, external_control &control)
 {
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     host.cpu.set_halted(true);
     const uint64_t iterations_halted = host.bus.read<uint64_t>(iteration_count_address);
 
     host.cpu.set_halted(false);
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     const uint64_t iterations_after = host.bus.read<uint64_t>(iteration_count_address);
 
     expect(iterations_after > iterations_halted, "the CPU should have run again after the halt, but it did not");
 }
 
 //  The device sets the PC to the marker routine while it serves the guest's write.
-static void check_set_pc_from_access(cpu_host &host)
+static void check_set_pc_from_access(cpu_host &host, external_control &control)
 {
-    host.control.run_for(1ms);
+    control.run_for(1ms);
     host.bus.write<uint64_t>(access_request_address, 1);
-    host.control.run_for(1ms);
+    control.run_for(1ms);
 
     expect(host.bus.read<uint64_t>(marker_address) == 1,
            "the guest should have run the code at the PC that the device set, but it did not");
