@@ -786,7 +786,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             {
                 var pointerOffset = (long)(rangeToMap.StartAddress - startAddress);
                 var rangeMappedAddress = new IntPtr(mappedAddress + pointerOffset);
-                sysbus.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress), this, context: cpu as ICPUWithMappedMemory);
+                sysbus.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress, MappedAccess.All), this, context: cpu as ICPUWithMappedMemory);
             }
         }
 
@@ -962,11 +962,12 @@ namespace Antmicro.Renode.Peripherals.SystemC
 
         private sealed class DmiMappedSegment : IMappedSegment
         {
-            public DmiMappedSegment(ulong startingOffset, ulong size, IntPtr pointer)
+            public DmiMappedSegment(ulong startingOffset, ulong size, IntPtr pointer, MappedAccess mappedAccess)
             {
                 StartingOffset = startingOffset;
                 Size = size;
                 Pointer = pointer;
+                MappedAccess = mappedAccess;
             }
 
             public void Touch()
@@ -979,6 +980,8 @@ namespace Antmicro.Renode.Peripherals.SystemC
             public ulong StartingOffset { get; }
 
             public ulong Size { get; }
+
+            public MappedAccess MappedAccess { get; }
         }
     }
 }
