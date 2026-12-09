@@ -435,6 +435,7 @@ emios0: GPIOPort.S32K3XX_eMIOS @ sysbus 0x40088000
     [36-39] -> mscm@[63,63,63,63]
     [40-43] -> mscm@[62,62,62,62]
     [44-47] -> mscm@[61,61,61,61]
+    [0-22] -> bctu@[0-22]
 
 emios1: GPIOPort.S32K3XX_eMIOS @ sysbus 0x4008C000
     [24-27] -> mscm@[74,74,74,74]
@@ -443,6 +444,7 @@ emios1: GPIOPort.S32K3XX_eMIOS @ sysbus 0x4008C000
     [36-39] -> mscm@[71,71,71,71]
     [40-43] -> mscm@[70,70,70,70]
     [44-47] -> mscm@[69,69,69,69]
+    [0-22] -> bctu@[24-46]
 
 emios2: GPIOPort.S32K3XX_eMIOS @ sysbus 0x40090000
     [24-27] -> mscm@[82,82,82,82]
@@ -451,6 +453,7 @@ emios2: GPIOPort.S32K3XX_eMIOS @ sysbus 0x40090000
     [36-39] -> mscm@[79,79,79,79]
     [40-43] -> mscm@[78,78,78,78]
     [44-47] -> mscm@[77,77,77,77]
+    [0-22] -> bctu@[48-70]
 
 mc_cgm: Miscellaneous.S32K3XX_MC_CGM @ sysbus 0x402D8000
     coreClk: [emios0, emios1, emios2, adc0, adc1, adc2]
@@ -477,6 +480,15 @@ adc2: Analog.S32K3XX_ADC @ sysbus 0x400A8000
     WatchdogIRQ -> mscm@182
     ErrorIRQ-> mscm@182
     DMA-> dma_mux0@60
+
+bctu: Miscellaneous.S32K3XX_BCTU @ sysbus 0x40084000
+    adcs: [adc0, adc1, adc2]
+    IRQ-> mscm@87
+    DMA_FIFO[0]-> dma_mux0@9
+    DMA_FIFO[1]-> dma_mux1@9
+    DMA[0]-> dma_mux0@10
+    DMA[1]-> dma_mux0@11
+    DMA[2]-> dma_mux1@10
 
 sysbus:
     init:
@@ -559,7 +571,6 @@ sysbus:
         Tag <0x404E8000 0x34> "LPCMP_2"
         Tag <0x40098000 0x2AC> "LCU_0"
         Tag <0x4009C000 0x2AC> "LCU_1"
-        Tag <0x40084000 0x474> "BCTU"
         Tag <0x40080000 0xA0> "TRGMUX"
 
         // Communication
