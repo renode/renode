@@ -149,7 +149,7 @@ Throws Error On Registering Two IOMMUs For One Peripheral
     Create Log Tester               0
 
     Execute Command                 machine LoadPlatformDescriptionFromString "iommu1: Miscellaneous.WindowIOMMU @ sysbus 0x47000000"
-    Run Keyword And Expect Error    *Trying to change the BusController from *  Execute Command  machine LoadPlatformDescriptionFromString "dma1: SimpleDMA @ { sysbus 0x48000000; iommu0 1; iommu1 0 }"
+    Run Keyword And Expect Error    *Tried to change bus controller from *  Execute Command  machine LoadPlatformDescriptionFromString "dma1: SimpleDMA @ { sysbus 0x48000000; iommu0 1; iommu1 0 }"
 
 Defining Invalid Window Throws
     # This test case doesn't check 64-bit unsigned integer overflow

@@ -631,13 +631,9 @@ namespace Antmicro.Renode.Peripherals.SystemC
 
         private void TryToInvalidateTBs(ulong startAddress, ulong endAddress)
         {
-            foreach(var cpu in machine.SystemBus.GetCPUs().OfType<CPU.ICPU>())
+            foreach(var translationCPU in machine.GetPeripheralsOfType<CPU.TranslationCPU>())
             {
-                var translationCPU = cpu as TranslationCPU;
-                if(translationCPU != null)
-                {
-                    translationCPU.OrderTranslationBlocksInvalidation(checked((nint)startAddress), checked((nint)endAddress));
-                }
+                translationCPU.OrderTranslationBlocksInvalidation(checked((nint)startAddress), checked((nint)endAddress));
             }
         }
 
