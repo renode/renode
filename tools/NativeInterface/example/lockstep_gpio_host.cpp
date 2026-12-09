@@ -31,15 +31,17 @@ constexpr std::chrono::milliseconds step_duration(1);
 int main(int argc, char *argv[])
 {
     std::atomic<bool> output_state = false;
+    machine_handle machine;
     gpio_handle gpio;
     //  Declared after `gpio`, so that it disconnects from Renode, which
     //  stops the callback, before `gpio` destroys the callback's handler.
     external_control control;
 
     const auto set_up = [&] {
-        control.connect(argv[1], machine_name);
+        control.connect(argv[1]);
         control.set_quantum(step_duration);
-        gpio = control.get_gpio(gpio_peripheral_name);
+        machine = control.get_machine(machine_name);
+        gpio = machine.get_gpio(gpio_peripheral_name);
         gpio.register_state_change_callback(gpio_output, [&output_state](bool state) { output_state = state; });
     };
     const auto test = [&] {

@@ -18,11 +18,14 @@ _, host = emulationManager.CurrentEmulation.TryGetEmulationElementByName('native
 self.Bus.WriteDoubleWord(0x10000004, int(host.SendCustomCommand('ping') == 'pong'))
 """)";
 
-//  `connect` registers a bus access callback first, so the custom command callback gets another
+//  The host registers a bus access callback first, so the custom command callback gets another
 //  event descriptor. Renode then sends a custom command while it runs the guest.
 int main(int argc, char *argv[])
 {
     std::atomic<uint64_t> result = 0;
+    machine_handle machine;
+    //  Declared last, so that it disconnects from Renode, which stops
+    //  the callbacks, before the objects that they use are destroyed.
     external_control control;
     const auto on_read = [](auto...) -> uint64_t { throw mismatch("the guest should not have read the device, but it did"); };
     const auto on_write = [&result](uint64_t address, uint32_t, uint64_t value) {
@@ -31,7 +34,9 @@ int main(int argc, char *argv[])
     };
 
     const auto set_up = [&] {
-        control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
+        control.connect(argv[1]);
+        machine = control.get_machine(machine_name);
+        machine.register_access_callback(peripheral_name, on_read, on_write);
         control.register_custom_command_callback([](const char *) { return "pong"; });
         control.run_monitor_command(add_hook);
     };

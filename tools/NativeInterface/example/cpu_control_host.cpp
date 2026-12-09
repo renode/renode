@@ -32,12 +32,15 @@ struct cpu_host {
         const auto on_read = [](auto...) { return 0; };
         //  Sets the PC during the guest's write, which only the set-pc-from-access scenario requests.
         const auto on_write = [this](auto...) { cpu.set_pc(marker_routine_address); };
-        control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
+        control.connect(script_path);
+        machine = control.get_machine(machine_name);
+        machine.register_access_callback(peripheral_name, on_read, on_write);
 
-        cpu = control.get_cpu(cpu_name);
-        bus = control.get_sysbus();
+        cpu = machine.get_cpu(cpu_name);
+        bus = machine.get_sysbus();
     }
 
+    machine_handle machine;
     cpu_handle cpu;
     sysbus_handle bus;
     //  Declared last, so that it disconnects from Renode, which stops
@@ -49,7 +52,7 @@ struct cpu_host {
 static void check_not_a_cpu(cpu_host &host)
 {
     try {
-        host.control.get_cpu(uart_name);
+        host.machine.get_cpu(uart_name);
     } catch(const operation_failed &) {
         //  Passes, because `get_cpu` should fail when the peripheral is not a CPU.
         return;

@@ -241,6 +241,96 @@ using write_handler = std::function<void(uint64_t address, uint32_t size, uint64
 //  Gets the virtual time of a machine reset.
 using machine_reset_handler = std::function<void(renode_time_t time)>;
 
+//  A machine of the emulation. Keep it until the host disconnects from Renode.
+//  Renode calls its callbacks until then, and the handles that it gets need it.
+class machine_handle {
+public:
+    machine_handle() = default;
+    explicit machine_handle(handle<renode_machine_t> machine)
+        : machine(std::move(machine))
+    {
+    }
+
+    gpio_handle get_gpio(const char *name)
+    {
+        return gpio_handle(get_handle<renode_gpio_t>("get the GPIO", renode_get_gpio, machine.get(), name));
+    }
+
+    cpu_handle get_cpu(const char *name)
+    {
+        return cpu_handle(get_handle<renode_cpu_t>("get the CPU", renode_get_cpu, machine.get(), name));
+    }
+
+    sysbus_handle get_sysbus()
+    {
+        return sysbus_handle(get_handle<renode_bus_context_t>("get the system bus", renode_get_sysbus, machine.get()));
+    }
+
+    void reset()
+    {
+        require_success("reset the machine", renode_reset_machine(machine.get()));
+    }
+
+    void register_reset_callback(machine_reset_handler on_reset)
+    {
+        auto &handler = reset_handlers.emplace_back(std::move(on_reset));
+        require_success("register the machine reset callback",
+                        renode_register_machine_reset_callback(machine.get(), &handler, report_reset));
+    }
+
+    //  Serves the guest's accesses to the named bus peripheral with the given handlers. Each
+    //  access is served on a thread of its own, the way another simulator runs its device models
+    //  on threads of its own, while the Renode thread that makes the access waits for it.
+    void register_access_callback(const char *peripheral_name, read_handler on_read, write_handler on_write)
+    {
+        auto peripheral =
+            get_handle<renode_bus_peripheral_t>("get the proxy", renode_get_bus_peripheral, machine.get(), peripheral_name);
+        auto &served =
+            served_peripherals.emplace_back(served_peripheral { std::move(peripheral), std::move(on_read), std::move(on_write) });
+        require_success(
+            "register the access callback",
+            renode_register_sysbus_access_callback(served.peripheral.get(), SYSBUS_CB_BOTH, AW_CB_ANY, &served, serve_access));
+    }
+
+private:
+    //  A bus peripheral whose accesses the host serves, with the handlers that serve them.
+    struct served_peripheral {
+        handle<renode_bus_peripheral_t> peripheral;
+        read_handler serve_read;
+        write_handler serve_write;
+    };
+
+    static void serve_access(void *user_data, renode_sysbus_event_data_t *event)
+    {
+        auto &served = *static_cast<served_peripheral *>(user_data);
+
+        const auto serve = [&served, event] {
+            if(event->access_type == SYSBUS_CB_READ) {
+                const uint64_t value = served.serve_read(event->address, event->byte_count);
+                store_little_endian(event->data, event->byte_count, value);
+            } else {
+                const uint64_t value = load_little_endian(event->data, event->byte_count);
+                served.serve_write(event->address, event->byte_count, value);
+            }
+        };
+
+        //  `get` waits for the thread and passes on an exception that the handler throws.
+        event->access_succeeded = catch_exceptions([&serve] { std::async(std::launch::async, serve).get(); });
+    }
+
+    static void report_reset(void *user_data, renode_time_t *time)
+    {
+        auto &handler = *static_cast<machine_reset_handler *>(user_data);
+        catch_exceptions([&handler, time] { handler(*time); });
+    }
+
+    handle<renode_machine_t> machine;
+    //  Renode holds a pointer to each served peripheral and handler, and a list
+    //  keeps the address of each element when the list grows or moves.
+    std::list<served_peripheral> served_peripherals;
+    std::list<machine_reset_handler> reset_handlers;
+};
+
 //  Returns the reply to a custom command. An exception that
 //  it throws makes Renode get an error instead of a reply.
 using custom_command_handler = std::function<std::string(const char *command)>;
@@ -250,8 +340,7 @@ using custom_command_handler = std::function<std::string(const char *command)>;
 class external_control {
 public:
     external_control() = default;
-    //  Renode holds a pointer to this object once it is connected,
-    //  so the object can't be copied or moved.
+    //  The destructor disconnects from Renode, so the object can't be copied.
     external_control(const external_control &) = delete;
     external_control &operator=(const external_control &) = delete;
 
@@ -270,59 +359,18 @@ public:
         }
     }
 
-    //  Starts Renode in this process, connects to it, runs the script, which creates the machines, and gets the
-    //  named machine.
-    void connect(const char *script_path, const char *machine_name)
+    //  Starts Renode in this process, connects to it and runs the script, which creates the machines.
+    void connect(const char *script_path)
     {
         renode_in_process_options_t options = {};
         options.serialize_requests = true;
         require_success("connect to Renode", renode_connect_in_process(connection_name, &options, &renode));
         require_success("run the script", renode_run_script(renode, script_path));
-
-        machine = get_handle<renode_machine_t>("get the machine", renode_get_machine, renode, machine_name);
     }
 
-    //  Connects to Renode and serves the guest's accesses to the named bus peripheral of the named
-    //  machine with the given handlers. Each access is served on a thread of its own, the way
-    //  another simulator runs its device models on threads of its own, while the Renode thread that
-    //  makes the access waits for it.
-    void connect(const char *script_path, const char *machine_name, const char *peripheral_name, read_handler on_read,
-                 write_handler on_write)
+    machine_handle get_machine(const char *name)
     {
-        serve_read = std::move(on_read);
-        serve_write = std::move(on_write);
-        connect(script_path, machine_name);
-
-        proxy = get_handle<renode_bus_peripheral_t>("get the proxy", renode_get_bus_peripheral, machine.get(), peripheral_name);
-        require_success("register the access callback",
-                        renode_register_sysbus_access_callback(proxy.get(), SYSBUS_CB_BOTH, AW_CB_ANY, this, serve_access));
-    }
-
-    gpio_handle get_gpio(const char *name)
-    {
-        return gpio_handle(get_handle<renode_gpio_t>("get the GPIO", renode_get_gpio, machine.get(), name));
-    }
-
-    cpu_handle get_cpu(const char *name)
-    {
-        return cpu_handle(get_handle<renode_cpu_t>("get the CPU", renode_get_cpu, machine.get(), name));
-    }
-
-    sysbus_handle get_sysbus()
-    {
-        return sysbus_handle(get_handle<renode_bus_context_t>("get the system bus", renode_get_sysbus, machine.get()));
-    }
-
-    void reset_machine()
-    {
-        require_success("reset the machine", renode_reset_machine(machine.get()));
-    }
-
-    void register_machine_reset_callback(machine_reset_handler on_reset)
-    {
-        auto &handler = reset_handlers.emplace_back(std::move(on_reset));
-        require_success("register the machine reset callback",
-                        renode_register_machine_reset_callback(machine.get(), &handler, report_reset));
+        return machine_handle(get_handle<renode_machine_t>("get the machine", renode_get_machine, renode, name));
     }
 
     //  Starts the emulation, which then runs freely until the host pauses it or quits.
@@ -378,30 +426,6 @@ public:
     }
 
 private:
-    static void serve_access(void *user_data, renode_sysbus_event_data_t *event)
-    {
-        auto &control = *static_cast<external_control *>(user_data);
-
-        const auto serve = [&control, event] {
-            if(event->access_type == SYSBUS_CB_READ) {
-                const uint64_t value = control.serve_read(event->address, event->byte_count);
-                store_little_endian(event->data, event->byte_count, value);
-            } else {
-                const uint64_t value = load_little_endian(event->data, event->byte_count);
-                control.serve_write(event->address, event->byte_count, value);
-            }
-        };
-
-        //  `get` waits for the thread and passes on an exception that the handler throws.
-        event->access_succeeded = catch_exceptions([&serve] { std::async(std::launch::async, serve).get(); });
-    }
-
-    static void report_reset(void *user_data, renode_time_t *time)
-    {
-        auto &handler = *static_cast<machine_reset_handler *>(user_data);
-        catch_exceptions([&handler, time] { handler(*time); });
-    }
-
     static renode_custom_command_response_data_t *answer_custom_command(void *user_data,
                                                                         renode_custom_command_event_data_t *event)
     {
@@ -422,13 +446,8 @@ private:
     }
 
     renode_t *renode = nullptr;
-    handle<renode_machine_t> machine;
-    handle<renode_bus_peripheral_t> proxy;
-    read_handler serve_read;
-    write_handler serve_write;
     //  Renode holds a pointer to each handler, and a list keeps the
     //  address of each handler when the list grows.
-    std::list<machine_reset_handler> reset_handlers;
     std::list<custom_command_handler> custom_command_handlers;
 };
 

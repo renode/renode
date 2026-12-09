@@ -28,23 +28,25 @@ struct reset_report {
     uint64_t start_count;
 };
 
-//  The host's connection to Renode, the handle and the reset reports that the scenarios use.
+//  The host's connection to Renode, the handles and the reset reports that the scenarios use.
 struct machine_host {
     void connect(const char *script_path)
     {
         const auto on_read = [](auto...) { return 0; };
         //  Resets the machine during the guest's write, which only the reset-from-access scenario requests.
-        const auto on_write = [this](auto...) { control.reset_machine(); };
-        control.connect(script_path, machine_name, peripheral_name, on_read, on_write);
+        const auto on_write = [this](auto...) { machine.reset(); };
+        control.connect(script_path);
+        machine = control.get_machine(machine_name);
+        machine.register_access_callback(peripheral_name, on_read, on_write);
 
-        bus = control.get_sysbus();
+        bus = machine.get_sysbus();
     }
 
     //  Renode calls the callback during the reset, while the machine is paused,
     //  so the start count that it reads shows whether the guest has started again.
     void register_reset_callback()
     {
-        control.register_machine_reset_callback([this](renode_time_t time) {
+        machine.register_reset_callback([this](renode_time_t time) {
             last_report = { time, bus.read<uint64_t>(start_count_address) };
             //  Counts the report last, because Renode can call this on its own thread,
             //  and a scenario reads the report only after it sees the count change.
@@ -52,6 +54,7 @@ struct machine_host {
         });
     }
 
+    machine_handle machine;
     sysbus_handle bus;
     std::atomic<int> reports { 0 };
     reset_report last_report = {};
@@ -79,7 +82,7 @@ static void check_reset(machine_host &host)
     //  Starts the guest once first, so that only a restart can make the start count 2.
     host.control.run_for(1ms);
 
-    host.control.reset_machine();
+    host.machine.reset();
     host.control.run_for(1ms);
 
     expect(host.bus.read<uint64_t>(start_count_address) == 2,
@@ -94,7 +97,7 @@ static void check_reset_callback(machine_host &host)
     //  Starts the guest once first, so that a report with start count 1 shows no restart yet.
     host.control.run_for(1ms);
 
-    host.control.reset_machine();
+    host.machine.reset();
     const int reports_before_run = host.reports;
     const renode_time_t run_start = host.control.get_current_time();
     host.control.run_for(1ms);
@@ -117,7 +120,7 @@ static void check_reset_while_running(machine_host &host)
 
     expect(wait_until([&host] { return host.bus.read<uint64_t>(start_count_address) == 1; }),
            "the guest should have started, but it did not");
-    host.control.reset_machine();
+    host.machine.reset();
     expect(wait_until([&host] { return host.reports == 1; }),
            "the callback should have reported the reset of the running machine, but it did not");
     expect(wait_until([&host] { return host.bus.read<uint64_t>(start_count_address) == 2; }),

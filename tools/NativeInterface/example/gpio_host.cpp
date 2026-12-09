@@ -49,14 +49,19 @@ static void dut_write(dut_state &state, uint64_t address, uint32_t, uint64_t val
 int main(int argc, char *argv[])
 {
     dut_state state;
+    machine_handle machine;
+    //  Declared last, so that it disconnects from Renode, which stops
+    //  the callbacks, before the objects that they use are destroyed.
     external_control control;
     const auto on_read = [&state](auto... access) { return dut_read(state, access...); };
     const auto on_write = [&state](auto... access) { dut_write(state, access...); };
 
     const auto set_up = [&] {
-        control.connect(argv[1], machine_name, peripheral_name, on_read, on_write);
-        state.gpio = control.get_gpio(gpio_peripheral_name);
-        state.bus = control.get_sysbus();
+        control.connect(argv[1]);
+        machine = control.get_machine(machine_name);
+        machine.register_access_callback(peripheral_name, on_read, on_write);
+        state.gpio = machine.get_gpio(gpio_peripheral_name);
+        state.bus = machine.get_sysbus();
         state.gpio.register_state_change_callback(gpio_output,
                                                   [&state](bool output_state) { state.output_state = output_state; });
         control.start();

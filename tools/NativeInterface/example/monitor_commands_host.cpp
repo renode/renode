@@ -6,7 +6,6 @@
 
 using namespace native_host;
 
-constexpr const char *machine_name = "custom-commands";
 constexpr int repeats = 500;
 
 //  Writes `value` to `address` with a Monitor command, then reads it
@@ -33,7 +32,7 @@ static int count_wrong_outputs(external_control &control, const char *address, c
 int main(int argc, char *argv[])
 {
     external_control control;
-    const auto set_up = [&] { control.connect(argv[1], machine_name); };
+    const auto set_up = [&] { control.connect(argv[1]); };
     const auto test = [&] {
         //  `get` waits for the other thread and passes on an exception that it throws.
         auto other = std::async(std::launch::async, count_wrong_outputs, std::ref(control), "0x40100004", "0x22222222");
