@@ -30,6 +30,7 @@ constexpr std::chrono::milliseconds step_duration(1);
 
 int main(int argc, char *argv[])
 {
+    const host_arguments arguments = parse_arguments(argc, argv);
     std::atomic<bool> output_state = false;
     machine_handle machine;
     gpio_handle gpio;
@@ -38,7 +39,7 @@ int main(int argc, char *argv[])
     external_control control;
 
     const auto set_up = [&] {
-        control.connect(argv[1]);
+        control.connect(arguments.script_path);
         control.set_quantum(step_duration);
         machine = control.get_machine(machine_name);
         gpio = machine.get_gpio(gpio_peripheral_name);
@@ -58,5 +59,5 @@ int main(int argc, char *argv[])
                    "the GPIO output should have followed the input in step " + std::to_string(step) + ", but it did not");
         }
     };
-    return run_test(argc, argv, set_up, test);
+    return run_test(set_up, test);
 }

@@ -34,6 +34,7 @@ static void dut_write(dut_state &state, uint64_t address, uint32_t, uint64_t val
 
 int main(int argc, char *argv[])
 {
+    const host_arguments arguments = parse_arguments(argc, argv);
     dut_state state;
     machine_handle machine;
     //  Declared last, so that it disconnects from Renode, which stops
@@ -43,7 +44,7 @@ int main(int argc, char *argv[])
     const auto on_write = [&state](auto... access) { dut_write(state, access...); };
 
     const auto set_up = [&] {
-        control.connect(argv[1]);
+        control.connect(arguments.script_path);
         machine = control.get_machine(machine_name);
         machine.register_access_callback(peripheral_name, on_read, on_write);
         state.bus = machine.get_sysbus();
@@ -55,5 +56,5 @@ int main(int argc, char *argv[])
 
         state.result.wait_for_pass();
     };
-    return run_test(argc, argv, set_up, test);
+    return run_test(set_up, test);
 }

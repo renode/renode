@@ -489,6 +489,22 @@ private:
     std::optional<uint64_t> result;
 };
 
+struct host_arguments {
+    const char *script_path;
+    //  The scenario to run, or null when the command line names none.
+    const char *scenario_name;
+};
+
+inline host_arguments parse_arguments(int argc, char *argv[])
+{
+    if(argc != 2 && argc != 3) {
+        std::fprintf(stderr, "usage: %s <script.resc> [<scenario>]\n", argv[0]);
+        std::exit(exit_setup_error);
+    }
+
+    return { argv[1], argc == 3 ? argv[2] : nullptr };
+}
+
 //  Runs a host's test and returns its exit code. `set_up` connects to Renode and gets
 //  the handles that `test` uses, and `test` runs the emulation and checks its behavior.
 template <typename SetUp, typename Test> exit_code run_test(SetUp set_up, Test test)
@@ -512,39 +528,32 @@ template <typename SetUp, typename Test> exit_code run_test(SetUp set_up, Test t
     }
 }
 
-//  Checks that the command line names only the script, which `set_up` reads from `argv[1]`,
-//  then runs the host's test. Returns the exit code for `main`.
-template <typename SetUp, typename Test> exit_code run_test(int argc, char *argv[], SetUp set_up, Test test)
-{
-    if(argc != 2) {
-        std::fprintf(stderr, "usage: %s <script.resc>\n", argv[0]);
-        return exit_setup_error;
-    }
-
-    return run_test(set_up, test);
-}
-
 template <typename Host> struct scenario {
     const char *name;
     void (*run)(Host &host);
 };
 
-//  Connects a `Host` to Renode with the script that the command line names, then runs the
-//  scenario that the command line names after the script. Returns the exit code for `main`.
+//  Connects a `Host` to Renode with the script, then runs the scenario
+//  with the given name. Returns the exit code for `main`.
 template <typename Host, std::size_t count>
-exit_code run_named_scenario(int argc, char *argv[], const scenario<Host> (&scenarios)[count])
+exit_code run_named_scenario(const char *script_path, const char *scenario_name, const scenario<Host> (&scenarios)[count])
 {
-    const auto named = [argc, argv](const scenario<Host> &candidate) {
-        return argc == 3 && std::strcmp(candidate.name, argv[2]) == 0;
+    if(scenario_name == nullptr) {
+        std::fprintf(stderr, "the command line should name a scenario, but it names none\n");
+        return exit_setup_error;
+    }
+
+    const auto named = [scenario_name](const scenario<Host> &candidate) {
+        return std::strcmp(candidate.name, scenario_name) == 0;
     };
     const auto selected = std::find_if(std::begin(scenarios), std::end(scenarios), named);
     if(selected == std::end(scenarios)) {
-        std::fprintf(stderr, "usage: %s <script.resc> <scenario>\n", argv[0]);
+        std::fprintf(stderr, "the host has no scenario named %s\n", scenario_name);
         return exit_setup_error;
     }
 
     Host host;
-    return run_test([&] { host.connect(argv[1]); }, [&] { selected->run(host); });
+    return run_test([&] { host.connect(script_path); }, [&] { selected->run(host); });
 }
 
 }  //  namespace native_host

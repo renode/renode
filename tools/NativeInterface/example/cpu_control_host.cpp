@@ -144,5 +144,6 @@ constexpr scenario<cpu_host> scenarios[] = {
 
 int main(int argc, char *argv[])
 {
-    return run_named_scenario(argc, argv, scenarios);
+    const host_arguments arguments = parse_arguments(argc, argv);
+    return run_named_scenario(arguments.script_path, arguments.scenario_name, scenarios);
 }
