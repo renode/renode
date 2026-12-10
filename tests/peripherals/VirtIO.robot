@@ -19,6 +19,15 @@ ${SHARED_DIR}                   shareddir
 ${VIRTIOFS_TAG}                 "MySharedDir"
 ${SYSTEM}=                      Evaluate         platform.system()    modules=platform
 ${DISK_ID}                      VirtIOBlkIdIdMaxSize
+${STRESS_ITERATIONS}=           3475    # Empirical value to reach a descriptor index that overflows MAX_UINT16
+${STRESS_SCRIPT}=               SEPARATOR=\n
+...                             set -e
+...                             for i in $(echo 'for (i=1; i <= ${STRESS_ITERATIONS}; i++) i' | bc); do
+...                             echo "$i/${STRESS_ITERATIONS}"
+...                             echo "$i" > ${SHARED_DIR}/$i.txt
+...                             cat ${SHARED_DIR}/$i.txt > /dev/null
+...                             rm ${SHARED_DIR}/$i.txt
+...                             done
 
 *** Keywords ***
 Custom Suite Setup
@@ -177,3 +186,29 @@ Non ASCII Disk Id Should Be Encoded As ASCII
     ${diskId}=          Execute Command     blk DiskId
     Should Be Equal     ${diskId.strip()}   MY?DISK
     Wait For Log Entry  contains non-ASCII characters, they will be replaced with '?'
+
+Should Handle A Lot Of IO Operations
+    [Tags]                      exclude_windows    exclude_osx  exclude_host_aarch64
+    # Unix domain sockets
+
+    Setup Shared Directory
+    ${FS_PROCESS}=              Start Process    ${FS_PATH}    ${SHARED_DIR}    --socket    ${SOCK_PATH}
+
+    Create Machine VirtIOFS
+    Create Terminal Tester      ${UART}     timeout=600
+    Start Emulation
+
+    Setup Machine VirtIOFS
+    Write Line To Uart          ls -al ${SHARED_DIR}
+    Wait For Prompt On Uart     ^${PROMPT}$     treatAsRegex=true
+    Create File                 ${SHARED_DIR}/script.sh    ${STRESS_SCRIPT}
+    Write Line To Uart          cat ${SHARED_DIR}/script.sh
+    Wait For Prompt On Uart     ${PROMPT}
+
+    Write Line To Uart          sh ${SHARED_DIR}/script.sh
+    Wait For Prompt On Uart     ^${PROMPT}$     treatAsRegex=true
+
+    Write Line To Uart          echo $?
+    Wait For Line On Uart       ^0$     treatAsRegex=true
+
+    Terminate Process           ${FS_PROCESS}    kill=true
