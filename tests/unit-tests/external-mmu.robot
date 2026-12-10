@@ -312,4 +312,30 @@ SMMUv3 Can Translate Accesses From CPU
 
     Execute Command                cpu AssembleBlock 0 "${prog}" triple="armv8r"
     Execute Command                cpu Step 2
+    Register Should Be Equal       R0  0x1000
     Register Should Be Equal       R1  0xfeedface
+
+SMMUv3 Should Not Preserve Mappings After Reset
+    Create ARM Platform            cortex-r52
+    Execute Command                setup_smmu 29
+    Execute Command                sysbus WriteDoubleWord 0x100000000 0xfeedface
+
+    ${prog}=                       Catenate  SEPARATOR=\n
+    ...                            mov r0, 0x1000
+    ...                            ldr r1, [r0]
+
+    Execute Command                cpu AssembleBlock 0 "${prog}" triple="armv8r"
+    Execute Command                cpu Step 2
+    Register Should Be Equal       R1  0xfeedface
+
+    # We will reset the SMMU. To check that the new program will run
+    # but will fail to read data from the specified address, we will
+    # also clear the registers.
+    Execute Command                cpu SetRegister "R0" 0x0
+    Execute Command                cpu SetRegister "R1" 0x0
+    Execute Command                smmu Reset
+    Execute Command                cpu PC 0x0
+
+    Execute Command                cpu Step 2
+    Register Should Be Equal       R0  0x1000
+    Register Should Be Equal       R1  0x0
