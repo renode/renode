@@ -108,7 +108,6 @@ Read Shared Directory
     Wait For Prompt On Uart     ${PROMPT}
     Write Line To Uart          cat ${SHARED_DIR}/${SHARED_FILE}
     Wait For Prompt On Uart     ${INPUT}
-    Sleep                       5s
     Terminate Process           ${FS_PROCESS}    kill=true
 
 Should Boot
