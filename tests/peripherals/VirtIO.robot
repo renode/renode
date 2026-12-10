@@ -66,6 +66,7 @@ Setup Machine VirtIOBlock
     Wait For Prompt On Uart     ${PROMPT}
     Execute Command             virtioblk LoadImage @${DRIVE_PATH} true
     Wait For Prompt On Uart     ${PROMPT}
+    # Suppress messages from kernel space to avoid interleaved messages while UartTester waits for a line
     Write Line To Uart          dmesg -n 1
     Wait For Prompt On Uart     ${PROMPT}
     Write Line To Uart          mkdir /mnt/drive
@@ -77,6 +78,9 @@ Setup Machine VirtIOFS
     Wait For Prompt On Uart     buildroot login: 
     Write Line To Uart          root
     Wait For Line On Uart       root login on 'console'
+    Wait For Prompt On Uart     ${PROMPT}
+    # Suppress messages from kernel space to avoid interleaved messages while UartTester waits for a line
+    Write Line To Uart          dmesg -n 1
     Wait For Prompt On Uart     ${PROMPT}
     Write Line To Uart          mkdir ${SHARED_DIR}
     Wait For Prompt On Uart     ${PROMPT}
