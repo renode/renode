@@ -84,6 +84,28 @@ Should Not Trap
     ${pc}=                          Execute Command  cpu GetRegister "pc"
     Should Not Be Equal As Numbers  ${mtvec}  ${pc}
 
+Run Interrupt Program
+    [Arguments]                     ${program}
+    Execute Command                 cpu AssembleBlock ${mtvec} "j ."
+    Assemble At Current Pc          """${program}; j ."""
+    Execute Command                 emulation RunFor "0.0001s"
+
+Return To Supervisor With Pending Interrupts
+    [Arguments]                     ${enabled}  ${delegated}
+    Set Register                    "stvec"  0x3000
+    Set Register                    "mepc"   0x4000
+    Set Register                    "mstatus"  0x802  # MPP=S, SIE=1
+    Execute Command                 cpu AssembleBlock 0x3000 "j ."
+    Execute Command                 cpu AssembleBlock 0x4000 "j ."
+    ${program}=                     Catenate  SEPARATOR=\n
+    ...                             li t0, ${delegated}
+    ...                             csrw mideleg, t0
+    ...                             li t0, ${enabled}
+    ...                             csrw mie, t0
+    ...                             csrw mip, t0
+    ...                             mret
+    Run Interrupt Program           ${program}
+
 *** Test Cases ***
 Supervisor Interrupt Bits Should Be Zero Without Supervisor Mode
     Create Machine                  32  True  MachineUser
@@ -94,6 +116,31 @@ Supervisor Interrupt Bits Should Be Zero Without Supervisor Mode
     Run Assembly                    "csrr a0, mie; csrr a1, mip"
     Register Should Be Equal        "a0"  0x888
     Register Should Be Equal        "a1"  0
+
+Machine Mode Should Take Nondelegated Supervisor Interrupts
+    Create Machine 32
+    ${program}=                     Catenate  SEPARATOR=\n
+    ...                             li t0, 0x200
+    ...                             csrw mideleg, t0
+    ...                             li t0, 0x222
+    ...                             csrw mie, t0
+    ...                             csrw mip, t0
+    ...                             csrw sie, zero
+    ...                             csrw sip, zero
+    ...                             csrr a0, mie
+    ...                             csrr a1, mip
+    ...                             csrsi mstatus, 8
+    Run Interrupt Program           ${program}
+    Register Should Be Equal        "a0"  0x22
+    Register Should Be Equal        "a1"  0x22
+    Should Trap                     0x80000001
+
+Machine Mode Interrupt Should Take Priority Over Delegated Supervisor External Interrupt
+    Create Machine 32
+    Return To Supervisor With Pending Interrupts  enabled=0x220  delegated=0x200
+    Should Trap                     0x80000005
+    Register Should Be Equal        "mepc"  0x4000
+    Register Should Be Equal        "scause"  0
 
 Should Fail On Counter Access
     Create Machine 64
