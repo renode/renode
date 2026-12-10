@@ -3,6 +3,7 @@ Suite Setup                     Custom Suite Setup
 Suite Teardown                  Custom Suite Teardown
 Test Teardown                   Custom Test Teardown
 Library                         OperatingSystem
+Library                         fuse_server.py
 
 *** Variables ***
 ${UART}                         sysbus.uart0
@@ -212,3 +213,24 @@ Should Handle A Lot Of IO Operations
     Wait For Line On Uart       ^0$     treatAsRegex=true
 
     Terminate Process           ${FS_PROCESS}    kill=true
+
+Should Gracefully Handle Closed Socket
+    [Tags]                      exclude_windows    exclude_osx  exclude_host_aarch64   # Unix domain sockets
+    # If there is something wrong in socket handling, Renode might be stuck. Let's use a small
+    # timeout to detect such issues sooner.
+    [Timeout]                   5min
+
+    ${SERVER} =                 Start Fuse Server   ${SOCK_PATH}
+    Create Machine VirtIOFS
+    ${CONN} =                   Wait For Fuse Client    ${SERVER}
+
+    Create Terminal Tester      ${UART}
+    Setup Machine VirtIOFS
+
+    Get Fuse Message    ${CONN}             timeout=10
+    Send Data           ${CONN}     foo     timeout=10
+    Send Data           ${CONN}     bar     timeout=10
+
+    Create Log Tester               0
+    Close Fuse Client Socket    ${CONN}
+    Wait For Log Entry    Socket closed (6 bytes received
