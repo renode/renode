@@ -11,12 +11,12 @@ ${machine_mode}                     0x3
 
 *** Keywords ***
 Create Machine
-    [Arguments]                     ${bitness}  ${init_pc}
+    [Arguments]                     ${bitness}  ${init_pc}  ${privilege_levels}=MachineSupervisorUser
     Execute Command                 using sysbus
     Execute Command                 mach create "risc-v"
 
     Execute Command                 machine LoadPlatformDescriptionFromString "clint: IRQControllers.CoreLevelInterruptor @ sysbus 0x44000000 { frequency: 66000000 }"
-    Execute Command                 machine LoadPlatformDescriptionFromString "cpu: CPU.RiscV${bitness} @ sysbus { pmpEntryCount: 0; timeProvider: clint; cpuType: \\"rv${bitness}imafd_zicsr_zifencei_c_v_zba_zbb_zbc_zbs_zfh_zacas_zcb\\" }"
+    Execute Command                 machine LoadPlatformDescriptionFromString "cpu: CPU.RiscV${bitness} @ sysbus { pmpEntryCount: 0; timeProvider: clint; privilegeLevels: PrivilegeLevels.${privilege_levels}; cpuType: \\"rv${bitness}imafd_zicsr_zifencei_c_v_zba_zbb_zbc_zbs_zfh_zacas_zcb\\" }"
     Execute Command                 machine LoadPlatformDescriptionFromString "mem: Memory.MappedMemory @ sysbus 0x1000 { size: 0x40000 }"
 
     IF  ${init_pc}
@@ -85,6 +85,16 @@ Should Not Trap
     Should Not Be Equal As Numbers  ${mtvec}  ${pc}
 
 *** Test Cases ***
+Supervisor Interrupt Bits Should Be Zero Without Supervisor Mode
+    Create Machine                  32  True  MachineUser
+    Run Assembly                    "li t0, 0xaaa; csrw mie, t0; csrw mip, t0"
+    FOR  ${irq}  IN  1  5  9
+        Execute Command             cpu OnGPIO ${irq} true
+    END
+    Run Assembly                    "csrr a0, mie; csrr a1, mip"
+    Register Should Be Equal        "a0"  0x888
+    Register Should Be Equal        "a1"  0
+
 Should Fail On Counter Access
     Create Machine 64
 
