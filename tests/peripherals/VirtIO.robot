@@ -1,6 +1,7 @@
 *** Settings ***
 Suite Setup                     Custom Suite Setup
 Suite Teardown                  Custom Suite Teardown
+Test Teardown                   Custom Test Teardown
 Library                         OperatingSystem
 
 *** Variables ***
@@ -37,6 +38,10 @@ Custom Suite Teardown
     Remove File                 ${DRIVE_PATH}
     Remove File                 ${FS_PATH}
     Renode Suite Teardown
+
+Custom Test Teardown
+    Run Process                 rm    ${SOCK_PATH}
+    Renode Test Teardown
 
 Create Machine VirtIOBlock
     Execute Command             $fdt=@https://dl.antmicro.com/projects/renode/virtio-hifive_unleashed.dtb-s_10640-08834542504afb748827fdca52515f156e971d5f
@@ -101,7 +106,6 @@ Read Shared Directory
     Wait For Prompt On Uart     ${INPUT}
     Sleep                       5s
     Terminate Process           ${FS_PROCESS}    kill=true
-    Run Process                 rm    ${SOCK_PATH}
 
 Should Boot
     Create Machine VirtIOBlock
