@@ -1,13 +1,6 @@
 *** Variables ***
 ${TOTAL_SUBSETS}                    3
 @{IGNORED_TESTS}
-# Aborting machine
-...                                 rv64uzbb-v-maxu
-...                                 rv64uzbb-p-maxu
-...                                 rv64uzbb-v-minu
-...                                 rv64uzbb-p-minu
-...                                 rv64mi-p-breakpoint
-...                                 rv32mi-p-breakpoint
 # Failures
 ...                                 rv64uzabha-p-amomax_b
 ...                                 rv64uzabha-p-amomax_h
