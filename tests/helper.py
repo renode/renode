@@ -63,3 +63,25 @@ def untar_file(ipath, opath):
     import tarfile
     with tarfile.open(ipath) as f:
         f.extractall(path=opath)
+
+def divide_subset(items, subset, total_subsets, allow_remainders=True):
+    subset = int(subset)
+    total_subsets = int(total_subsets)
+
+    if total_subsets < 1:
+        raise ValueError('The number of subsets must be at least 1, got {}.'.format(total_subsets))
+    if not 1 <= subset <= total_subsets:
+        raise ValueError('Subset number must be in range 1..{}, got {}.'.format(total_subsets, subset))
+
+    total_count = len(items)
+    remainder = total_count % total_subsets
+
+    if remainder != 0 and not allow_remainders:
+        raise ValueError('Cannot divide {} items into {} equal subsets: remainder is {}.'.format(
+            total_count, total_subsets, remainder))
+
+    regular_count = total_count - remainder
+
+    return [item for i, item in enumerate(items)
+            if (i < regular_count and i % total_subsets == subset - 1)
+            or (subset == total_subsets and i >= regular_count)]
