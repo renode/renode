@@ -692,7 +692,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     this.WarningLog("Trying to map memory on an undefined initiator with id: {0}", initiatorId);
                     return;
                 }
-                else if(initiator.MappedRanges.ContainsPoint(offset))
+                else if(initiator.IsAddressMapped(offset, isRead ? MappedAccess.Read : MappedAccess.Write))
                 {
                     return;
                 }
@@ -748,24 +748,12 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     return;
                 }
 
-                var mappedDmiRanges = initiator.MappedRanges;
-
-                if(mappedDmiRanges.ContainsWholeRange(range))
+                var rangesToMap = initiator.RegisterMappedRanges(range, dmiAccess.ToMappedAccess());
+                if(rangesToMap.Count == 0)
                 {
                     return;
                 }
 
-                var rangesToMap = new List<Range> { range };
-                foreach(var existingRange in mappedDmiRanges)
-                {
-                    rangesToMap = rangesToMap.SelectMany(x => x.Subtract(existingRange)).ToList();
-                    if(!rangesToMap.Any())
-                    {
-                        return;
-                    }
-                }
-
-                mappedDmiRanges.Add(range);
                 this.DebugLog("Requested mapped SystemC DMI region {0}", range);
                 machine.LocalTimeSource.ExecuteInNearestSyncedState(_ =>
                 {
@@ -775,13 +763,13 @@ namespace Antmicro.Renode.Peripherals.SystemC
             }
         }
 
-        private void MapRanges(List<Range> rangesToMap, ulong startAddress, nint mappedAddress, ICPU cpu)
+        private void MapRanges(List<(Range, MappedAccess)> rangesToMap, ulong startAddress, nint mappedAddress, ICPU cpu)
         {
-            foreach(var rangeToMap in rangesToMap)
+            foreach(var (rangeToMap, access) in rangesToMap)
             {
                 var pointerOffset = (long)(rangeToMap.StartAddress - startAddress);
                 var rangeMappedAddress = new IntPtr(mappedAddress + pointerOffset);
-                BusController.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress, MappedAccess.All), this, context: cpu as ICPUWithMappedMemory);
+                BusController.MapMemory(new DmiMappedSegment(rangeToMap.StartAddress, rangeToMap.Size, rangeMappedAddress, access), this, context: cpu as ICPUWithMappedMemory);
             }
         }
 
@@ -806,7 +794,6 @@ namespace Antmicro.Renode.Peripherals.SystemC
                     return;
                 }
 
-                var mappedDmiRanges = initiator.MappedRanges;
                 var range = (startAddress).To(endAddress);
                 // The range has to be aligned to the guest page size
                 // to be unregistered from tlib. Expand it to the
@@ -817,11 +804,12 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 var alignedEndAddressExclusive = (range.EndAddress + 1).AlignUpToMultipleOf(pageSize);
                 range = new Range(alignedStartAddress, alignedEndAddressExclusive - alignedStartAddress);
 
-                // Don't use lazy evaluation for `intersectingRanges`.
-                // The collection is modified right below, and the callback
-                // would otherwise see the modified state at the next sync point.
-                var intersectingRanges = mappedDmiRanges.Select(collectionRange => collectionRange.Intersect(range)).Where(r => r.HasValue).ToList();
-                mappedDmiRanges.Remove(range);
+                var intersectingRanges = initiator.UnregisterMappedRanges(range);
+                if(intersectingRanges.Count == 0)
+                {
+                    return;
+                }
+
                 this.DebugLog("Requested invalidation of SystemC DMI region <0x{0:X}, 0x{1:X}>", startAddress, endAddress);
                 machine.LocalTimeSource.ExecuteInNearestSyncedState(_ =>
                 {
@@ -831,7 +819,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
             }
         }
 
-        private void UnmapRanges(IEnumerable<Range?> ranges, Initiator initiator)
+        private void UnmapRanges(IEnumerable<Range> ranges, Initiator initiator)
         {
             var translationCpu = initiator.Cpu as TranslationCPU;
             var baseAddresses = BusController.GetRegisteredPeripherals(translationCpu)
@@ -850,7 +838,7 @@ namespace Antmicro.Renode.Peripherals.SystemC
                 {
                     // MapMemory supports mapping segments with addresses relative to owner peripheral.
                     // UnmapMemory always assumes absolute address, so take a registration offset into account.
-                    var invalidatedRange = new Range(checked(baseAddress + range.Value.StartAddress), range.Value.Size);
+                    var invalidatedRange = new Range(checked(baseAddress + range.StartAddress), range.Size);
                     try
                     {
                         BusController.UnmapMemory(invalidatedRange, context: translationCpu);
@@ -944,14 +932,88 @@ namespace Antmicro.Renode.Peripherals.SystemC
             public Initiator(ICPU cpu)
             {
                 Cpu = cpu;
-                MappedRanges = new MinimalRangesCollection();
+                readMappings = new MinimalRangesCollection();
+                writeMappings = new MinimalRangesCollection();
+            }
+
+            public bool IsAddressMapped(ulong address, MappedAccess access)
+            {
+                return access switch
+                {
+                    MappedAccess.Read => readMappings.ContainsPoint(address),
+                    MappedAccess.Write => writeMappings.ContainsPoint(address),
+                    _ => throw new ArgumentException($"Unhandled {nameof(MappedAccess)} variant: {access}"),
+                };
+            }
+
+            public List<(Range, MappedAccess)> RegisterMappedRanges(Range range, MappedAccess access)
+            {
+                // NOTE: Since the actual mapping/unmapping operation happen in the nearest sync state
+                // this function needs to return a non-lazy evaluated result (i.e. not a LINQ expression)
+                // to ensure that the result doesn't change by the time the actual mapping/unmapping happens.
+
+                IEnumerable<Range> newReads = [];
+                IEnumerable<Range> newWrites = [];
+                var newAlls = new MinimalRangesCollection();
+
+                if(access.HasFlag(MappedAccess.Read))
+                {
+                    newAlls.AddAll(writeMappings.Select(r => r.Intersect(range)).OfType<Range>());
+                    newReads = SubtractAll(range, readMappings);
+                    readMappings.Add(range);
+                }
+                if(access.HasFlag(MappedAccess.Write))
+                {
+                    newAlls.AddAll(readMappings.Select(r => r.Intersect(range)).OfType<Range>());
+                    newWrites = SubtractAll(range, writeMappings);
+                    writeMappings.Add(range);
+                }
+
+                foreach(var all in newAlls)
+                {
+                    newReads = newReads.SelectMany(r => r.Subtract(all));
+                    newWrites = newWrites.SelectMany(r => r.Subtract(all));
+                }
+
+                return [
+                    ..newReads.Select(r => (r, MappedAccess.Read)),
+                    ..newWrites.Select(r => (r, MappedAccess.Write)),
+                    ..newAlls.Select(r => (r, MappedAccess.All)),
+                ];
+            }
+
+            public List<Range> UnregisterMappedRanges(Range range)
+            {
+                // NOTE: Since the actual mapping/unmapping operation happen in the nearest sync state
+                // this function needs to return a non-lazy evaluated result (i.e. not a LINQ expression)
+                // to ensure that the result doesn't change by the time the actual mapping/unmapping happens.
+
+                // Unmapping happens regardless of the mapped access modes
+                var toUnmap = new MinimalRangesCollection([..readMappings, ..writeMappings]).Select(r => r.Intersect(range)).OfType<Range>().ToList();
+                foreach(var r in toUnmap)
+                {
+                    readMappings.Remove(r);
+                    writeMappings.Remove(r);
+                }
+                return toUnmap;
             }
 
             public ICPU Cpu { get; }
 
-            public MinimalRangesCollection MappedRanges { get; }
-
             public bool DeferredHalt { get; set; }
+
+            private static IEnumerable<Range> SubtractAll(Range range, IEnumerable<Range> toRemove)
+            {
+                var collection = new MinimalRangesCollection([range]);
+                foreach(var r in toRemove)
+                {
+                    collection.Remove(r);
+                }
+                return collection;
+            }
+
+            private readonly MinimalRangesCollection readMappings;
+            private readonly MinimalRangesCollection writeMappings;
         }
 
         private sealed class DmiMappedSegment : IMappedSegment
