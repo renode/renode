@@ -191,16 +191,11 @@ Run Tests Subset
     END
 
     ${total_count}=                 Get Length  ${binaries}
-    ${binaries}=                    Evaluate  [b for i, b in enumerate($binaries) if i % ${TOTAL_SUBSETS} == ${subset} - 1]
+    ${binaries}=                    Divide Subset  ${binaries}  ${subset}  ${TOTAL_SUBSETS}
     ${binaries_count}=              Get Length  ${binaries}
     Log To Console                  Total unit-test count: ${total_count}, will run ${binaries_count} tests from subset ${subset}/${TOTAL_SUBSETS}
 
     Should Not Be Empty             ${binaries}
-
-    ${remainder}=                   Evaluate  ${total_count} % ${TOTAL_SUBSETS}
-    IF  ${remainder} != 0
-        Fail                            Incorrect subset divider ${remainder}
-    END
 
     FOR  ${test}  IN  @{binaries}
         ${dirname}                      ${filename}=  Split Path  ${test}
