@@ -1,8 +1,8 @@
 $name?="nucleo_f767zi_wallabmc"
-$bin?=@https://dl.antmicro.com/projects/renode/zephyr--nucleo_f767zi_wallabmc.elf-s_9924968-2a8abf47fcd5b028fa5dd14d6eb905316820f98c
-$repl?=@platforms/boards/nucleo_f767zi.repl
 
 mach create $name
+$bin?=@https://dl.antmicro.com/projects/renode/zephyr--nucleo_f767zi_wallabmc.elf-s_10300700-7903d5e8225b43e723e893fbe13f719ccc31f8c1
+$repl?=@platforms/boards/nucleo_f767zi.repl
 machine LoadPlatformDescription $repl
 
 emulation CreateTap "tap0" "tap"

@@ -5,7 +5,7 @@ Library                             ../network-logging/telnet_library.py
 *** Variables ***
 ${BOARD_IP}                         192.0.2.55
 ${REPL}                             @platforms/boards/nucleo_f767zi.repl
-${ELF}                              @https://dl.antmicro.com/projects/renode/zephyr--nucleo_f767zi_wallabmc.elf-s_9924968-2a8abf47fcd5b028fa5dd14d6eb905316820f98c
+${ELF}                              @https://dl.antmicro.com/projects/renode/zephyr--nucleo_f767zi_wallabmc.elf-s_10300700-7903d5e8225b43e723e893fbe13f719ccc31f8c1
 ${UART}                             sysbus.usart3
 
 *** Keywords ***
@@ -45,4 +45,4 @@ Should Talk To Host Over TAP Using HTTP
     Wait For Line On Uart           wallabmc: BMC boot complete
     ${auth_header}=                 Http Basic Auth Header  admin  demo
     ${response}=                    Http Get URL  host=${BOARD_IP}  path=/redfish/v1/Managers/bmc  parse_json=True  headers=${auth_header}
-    Should Be Equal                 ${response["FirmwareVersion"]}  7773531
+    Should Be Equal                 ${response["FirmwareVersion"]}  64c2118
