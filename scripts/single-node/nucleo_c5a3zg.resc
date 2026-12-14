@@ -1,0 +1,13 @@
+:name: Nucleo C5A3ZG
+:description: This script runs Zephyr Shell sample on Nucleo C5A3ZG.
+
+$name?="Nucleo C5A3ZG"
+mach create $name
+
+$bin?=@https://dl.antmicro.com/projects/renode/nucleo_c5a3zg--zephyr-shell_module.elf-s_1769124-51147b5390754b2c40e5c9c7a75ad96753985ee4
+
+include @platforms/boards/nucleo_c5a3zg.repl
+
+sysbus LoadELF $bin
+
+showAnalyzer lpuart1

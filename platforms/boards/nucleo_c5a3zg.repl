@@ -1,0 +1,19 @@
+using "platforms/cpus/stm32c5a3.repl"
+
+led1_green: Miscellaneous.LED @ gpioA 5
+
+led2_red: Miscellaneous.LED @ gpioG 1
+    invert: true
+
+led3_blue: Miscellaneous.LED @ gpioG 2
+    invert: true
+
+button1_user: Miscellaneous.Button @ gpioC 13
+    -> gpioC@13
+
+gpioA:
+    5 -> led1_green@0
+
+gpioG:
+    1 -> led2_red@0
+    2 -> led3_blue@0

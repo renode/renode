@@ -179,6 +179,7 @@ def try_get_category(platform):
         "nucleo_h753zi": "STM",
         "nucleo_f767zi": "STM",
         "nucleo_wba52cg": "STM",
+        "nucleo_c5a3zg": "STM",
         "nuvoton_npcx9": "NUVOTON",
         "nuvoton_npcx9m6fb_evb": "NUVOTON",
         "nxp-k6xf":    "NXP KINETIS",
