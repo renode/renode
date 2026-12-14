@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2025 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -38,8 +38,7 @@ namespace Antmicro.Renode.Peripherals.Plugins
                 return true;
             case "i386":
                 // SystemV calling convention
-                var machine = cpu.GetMachine();
-                returnAddress = ((SystemBus)machine.SystemBus).ReadDoubleWord(cpu.GetRegister(4).RawValue);
+                returnAddress = cpu.Bus.ReadDoubleWord(cpu.GetRegister(4).RawValue);
                 return true;
             case "riscv64":
             case "riscv32":
@@ -74,8 +73,7 @@ namespace Antmicro.Renode.Peripherals.Plugins
                 return true;
             case "i386":
                 // SystemV calling convention
-                var machine = cpu.GetMachine();
-                firstParameter = ((SystemBus)machine.SystemBus).ReadDoubleWord(cpu.GetRegister(4).RawValue + 4);
+                firstParameter = cpu.Bus.ReadDoubleWord(cpu.GetRegister(4).RawValue + 4);
                 return true;
             case "riscv64":
             case "riscv32":
@@ -97,16 +95,15 @@ namespace Antmicro.Renode.Peripherals.Plugins
 
         public static void Enable(ICPU cpu, string hookSymbol, CpuAddressHook hook)
         {
-            var machine = cpu.GetMachine();
-            if(!(cpu is TranslationCPU) || !(machine.SystemBus is SystemBus))
+            if(!(cpu is TranslationCPU) || !(cpu.Bus is SystemBus))
             {
                 throw new RecoverableException("This CPU doesn't support OS Time Skip Mode");
             }
             Disable(cpu, hookSymbol);
-            Action<IMachine> configureSymbolsHooksWrapper = (IMachine localMachine) => ConfigureHook((ICPUWithHooks)cpu, localMachine, hookSymbol, hook, true);
-            machine.SystemBus.OnSymbolsChanged += configureSymbolsHooksWrapper;
+            Action<IMachine> configureSymbolsHooksWrapper = _ => ConfigureHook((ICPUWithHooks)cpu, hookSymbol, hook, true);
+            cpu.Bus.OnSymbolsChanged += configureSymbolsHooksWrapper;
             enabledSymbolChecks.Add(Tuple.Create(cpu, hookSymbol), configureSymbolsHooksWrapper);
-            ConfigureHook((ICPUWithHooks)cpu, machine, hookSymbol, hook, true);
+            ConfigureHook((ICPUWithHooks)cpu, hookSymbol, hook, true);
         }
 
         public static void Disable(ICPU cpu, string hookSymbol)
@@ -114,22 +111,21 @@ namespace Antmicro.Renode.Peripherals.Plugins
             var key = Tuple.Create(cpu, hookSymbol);
             if(enabledSymbolChecks.TryGetValue(key, out var configureSymbolsHooksWrapper))
             {
-                var machine = cpu.GetMachine();
-                machine.SystemBus.OnSymbolsChanged -= configureSymbolsHooksWrapper;
+                cpu.Bus.OnSymbolsChanged -= configureSymbolsHooksWrapper;
                 enabledSymbolChecks.Remove(key);
-                ConfigureHook((ICPUWithHooks)cpu, machine, hookSymbol, null, false);
+                ConfigureHook((ICPUWithHooks)cpu, hookSymbol, null, false);
             }
         }
 
         public static void AddSymbolHook(this ICpuSupportingGdb cpu, string hookSymbol, string pythonScript)
         {
-            var engine = new BlockPythonEngine(cpu.GetMachine(), cpu, pythonScript);
+            var engine = new BlockPythonEngine(cpu.Machine, cpu, pythonScript);
             Enable(cpu, hookSymbol, engine.Hook);
         }
 
-        private static void ConfigureHook(ICPUWithHooks cpu, IMachine machine, string hookName, CpuAddressHook hook, bool enableHook)
+        private static void ConfigureHook(ICPUWithHooks cpu, string hookName, CpuAddressHook hook, bool enableHook)
         {
-            bool foundAddresses = ((SystemBus)machine.SystemBus).TryGetAllSymbolAddresses(hookName, out var addresses, context: cpu);
+            bool foundAddresses = ((SystemBus)cpu.Bus).TryGetAllSymbolAddresses(hookName, out var addresses, context: cpu);
             if(!foundAddresses)
             {
                 return;

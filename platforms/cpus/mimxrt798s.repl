@@ -372,8 +372,7 @@ iprstclp0_clr_cpu1 : Python.PythonPeripheral @ sysbus 0x40060070
     initable: true
     script: '''
 if request.IsInit:
-    sysbus = emulationManager.Instance.CurrentEmulation.Machines[0].SystemBus
-    cpu1 = sysbus.GetCPUs()[1]
+    cpu1 = self.GetMachine()["sysbus.cpu1"]
 elif (request.Value & 0x80000000) and cpu1.IsHalted:
     self.WarningLog("Clearing Reset requested using RSTCTL3")
     cpu1.IsHalted = False;
@@ -384,8 +383,7 @@ syscon3_nsvtor: Python.PythonPeripheral @ sysbus 0x4006209C
     initable: true
     script: '''
 if request.IsInit:
-    sysbus = emulationManager.Instance.CurrentEmulation.Machines[0].SystemBus
-    cpu1 = sysbus.GetCPUs()[1]
+    cpu1 = self.GetMachine()["sysbus.cpu1"]
 elif request.IsWrite:
     vt = request.Value << 7;
     print("About to set Vtor for core1 to {}".format(hex(vt)))

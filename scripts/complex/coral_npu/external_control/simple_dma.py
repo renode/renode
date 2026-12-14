@@ -1,7 +1,7 @@
 if request.IsInit:
     source = 0
     destination = 0
-    sysbus = self.GetMachine().SystemBus
+    machine = self.GetMachine()
 
 elif request.IsRead:
     offset = request.Offset // 8
@@ -24,6 +24,6 @@ elif request.IsWrite:
         destination = value
 
     elif offset == 2:
-        data = sysbus.ReadBytes(source, value)
-        sysbus.WriteBytes(data, destination)
+        data = machine.GetSystemBus(self).ReadBytes(source, value)
+        machine.GetSystemBus(self).WriteBytes(data, destination)
         self.InfoLog("Copied %d, from 0x%x to 0x%x" % (value, source, destination))

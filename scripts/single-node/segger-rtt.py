@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2010-2025 Antmicro
+# Copyright (c) 2010-2026 Antmicro
 #
 # This file is licensed under the MIT License.
 # Full license text is available in 'licenses/MIT.txt'.
@@ -8,7 +8,7 @@
 def mc_setup_segger_rtt(console, with_has_key = True, with_read = True, with_write = True, with_has_data = False, with_putchar = False):
     # `mc_` is omitted as it isn't needed in the Monitor.
     setup_arg_spec = 'setup_segger_rtt(console, with_has_key = True, with_read = True, with_write = True, with_has_data = False, with_putchar = False)'
-    bus = monitor.Machine.SystemBus
+    machine = monitor.Machine
 
     def has_data(cpu, _):
         cpu.SetRegisterUlong(0, 1 if console.Contains(ord('\r')) else 0)
@@ -25,7 +25,7 @@ def mc_setup_segger_rtt(console, with_has_key = True, with_read = True, with_wri
         pointer = cpu.GetRegister(1).RawValue
         length = cpu.GetRegister(2).RawValue
         for i in range(length):
-            console.DisplayChar(bus.ReadByte(pointer + i))
+            console.DisplayChar(cpu.Bus.ReadByte(pointer + i))
 
         cpu.SetRegisterUlong(0, length)
         cpu.PC = cpu.LR
@@ -36,8 +36,9 @@ def mc_setup_segger_rtt(console, with_has_key = True, with_read = True, with_wri
         cpu.PC = cpu.LR
 
     def add_hook(symbol, function, argument_name = None):
-        for cpu in bus.GetCPUs():
-            found, addresses = bus.TryGetAllSymbolAddresses(symbol, context=cpu)
+        sysbus = machine.GetSystemBus(console)
+        for cpu in sysbus.GetCPUs():
+            found, addresses = sysbus.TryGetAllSymbolAddresses(symbol, context=cpu)
 
             if not found:
                 cpu.WarningLog("Symbol '{}' not found. Make sure the binary is loaded before calling setup_segger_rtt"

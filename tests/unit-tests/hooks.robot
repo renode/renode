@@ -72,7 +72,7 @@ Test Enabling Systick And Pausing Emulation From CortexM Hook
 
     # Let's make CPU enable systick and pause emulation soon after from hooks. This will freeze
     # Renode if systick's underlying LimitTimer really can be enabled with limit zero.
-    Execute Command          cpu AddHook 0x10 "machine.SystemBus.WriteDoubleWord(0xe000e010, 0x1)"
+    Execute Command          cpu AddHook 0x10 "self.Bus.WriteDoubleWord(0xe000e010, 0x1)"
     Execute Command          cpu AddHook 0x20 "machine.PauseAndRequestEmulationPause()"
 
     # Let's wait for the systick enabling attempt and machine pausing.

@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2025 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -47,14 +47,15 @@ namespace Antmicro.Renode.Peripherals.Plugins
 
         public static void CreateZephyrRamConsole(this ICpuSupportingGdb cpu)
         {
-            var machine = cpu.GetMachine();
-            if(machine.TryGetByName<VirtualConsole>($"sysbus.{ramConsoleVirtualConsoleName}", out var _))
+            var machine = cpu.Machine;
+            var busName = cpu.Bus.GetName();
+            if(machine.TryGetByName<VirtualConsole>($"{busName}.{ramConsoleVirtualConsoleName}", out var _))
             {
                 throw new RecoverableException($"Failed to register: '{ramConsoleVirtualConsoleName}' - device with provided name already exists!");
             }
 
             var console = new VirtualConsole(machine);
-            machine.RegisterAsAChildOf(machine.SystemBus, console, NullRegistrationPoint.Instance);
+            machine.RegisterAsAChildOf(cpu.Bus, console, NullRegistrationPoint.Instance);
             machine.SetLocalName(console, ramConsoleVirtualConsoleName);
             Logger.Log(LogLevel.Info, $"Created Zephyr RAM console peripheral: '{ramConsoleVirtualConsoleName}'");
 
@@ -72,8 +73,9 @@ namespace Antmicro.Renode.Peripherals.Plugins
 
         public static void RemoveZephyrRamConsole(this ICPU cpu)
         {
-            var machine = cpu.GetMachine();
-            if(!machine.TryGetByName<VirtualConsole>($"sysbus.{ramConsoleVirtualConsoleName}", out var console))
+            var machine = cpu.Machine;
+            var busName = cpu.Bus.GetName();
+            if(!machine.TryGetByName<VirtualConsole>($"{busName}.{ramConsoleVirtualConsoleName}", out var console))
             {
                 throw new RecoverableException($"Failed to unregister: '{ramConsoleVirtualConsoleName}' - device with provided name not found!");
             }

@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2010-2025 Antmicro
+// Copyright (c) 2010-2026 Antmicro
 //
 // This file is licensed under the MIT License.
 // Full license text is available in 'licenses/MIT.txt'.
@@ -31,8 +31,8 @@ namespace Antmicro.Renode.Peripherals.Plugins
 
         private static void RelocationHook(ICpuSupportingGdb cpu, ulong address)
         {
-            var sysbus = cpu.GetMachine().SystemBus;
-            if(!(sysbus is SystemBus))
+            var sysbus = cpu.Bus as SystemBus;
+            if(sysbus is null)
             {
                 Logger.Log(LogLevel.Warning, "Post-relocation symbol reloading failed. Wrong refrerence to sysbus");
                 return;
@@ -44,7 +44,7 @@ namespace Antmicro.Renode.Peripherals.Plugins
             }
             try
             {
-                ReloadSymbols((SystemBus)sysbus, relocaddr);
+                ReloadSymbols(sysbus, relocaddr);
             }
             catch(System.OverflowException)
             {

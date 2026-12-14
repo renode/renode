@@ -7,7 +7,6 @@ set cacheBenchamrkLogger
 from Antmicro.Renode.Peripherals.CPU import ICPU
 
 machine = self.Machine
-sysbus = machine.SystemBus
 cpu = machine.GetPeripheralsOfType(ICPU)[0]
 
 def end_hook(cpu, addr):
@@ -15,7 +14,7 @@ def end_hook(cpu, addr):
     cpu.Log(LogLevel.Info, "Reached simulation end hook at PC: %s" % cpu.PC)
     monitor.Parse("q")
 
-for addr in sysbus.GetAllSymbolAddresses("k_cpu_idle"):
+for addr in cpu.Bus.GetAllSymbolAddresses("k_cpu_idle"):
     cpu.AddHook(addr, end_hook)
 """
 

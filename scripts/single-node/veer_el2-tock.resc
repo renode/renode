@@ -19,7 +19,7 @@ machine CreateVirtualConsole "htif"
 python """
 from Antmicro.Renode.Peripherals.Bus import Access, SysbusAccessWidth
 htif = monitor.Machine["sysbus.htif"]
-bus = monitor.Machine.SystemBus
+bus = monitor.Machine.GetSystemBus(htif)
 
 def handle_char(_, __, ___, value):
     if(value not in (0x1, 0xFF) and value < 0xFF):

@@ -11,7 +11,7 @@ set callaReturn
 """
 from Antmicro.Renode.Peripherals.CPU import RegisterValue
 
-sysbus = machine.SystemBus
+sysbus = cpu.Bus
 
 lr = sysbus.ReadWord(cpu.SP)
 lr |= (sysbus.ReadWord(cpu.SP.RawValue + 2) & 0xF) << 16

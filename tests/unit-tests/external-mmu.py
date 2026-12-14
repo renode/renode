@@ -13,19 +13,20 @@ SMMU_S_INIT = 0x803c
 STREAM_TABLE_ENTRY_SIZE = 64
 
 
-def peek(addr):
-    return self.Machine.SystemBus.ReadQuadWord(addr)
+def mc_setup_smmu(stream_id, smmu_name = "sysbus.smmu"):
+    smmu = self.Machine[smmu_name]
+
+    def peek(addr):
+        return self.Machine.GetSystemBus(smmu).ReadQuadWord(addr)
 
 
-def poke(addr, val):
-    return self.Machine.SystemBus.WriteQuadWord(addr, val)
+    def poke(addr, val):
+        return self.Machine.GetSystemBus(smmu).WriteQuadWord(addr, val)
 
 
-def poke32(addr, val):
-    return self.Machine.SystemBus.WriteDoubleWord(addr, val)
+    def poke32(addr, val):
+        return self.Machine.GetSystemBus(smmu).WriteDoubleWord(addr, val)
 
-
-def mc_setup_smmu(stream_id):
     # Set up SMMU and map two 4KB pages
     # 0x0 -> 0x0
     # 0x1000 -> 0x00000001'00000000

@@ -105,7 +105,7 @@ namespace Antmicro.Renode.Integrations
                 throw new RecoverableException("Received no binary in the selected time window!");
             }
 
-            machine.SystemBus.WriteBytes(flashBuffer, binaryLoadAddress, binaryLength, context: cpu);
+            cpu.Bus.WriteBytes(flashBuffer, binaryLoadAddress, binaryLength, context: cpu);
             cpu.VectorTableOffset = (uint)binaryLoadAddress;
 
             return $"Binary of size {binaryLength} bytes loaded at 0x{binaryLoadAddress:X}";
@@ -258,15 +258,15 @@ namespace Antmicro.Renode.Integrations
                 break;
 
             case Command.WriteByte:
-                machine.SystemBus.WriteByte(arg0, (byte)arg1);
+                cpu.Bus.WriteByte(arg0, (byte)arg1);
                 break;
 
             case Command.WriteWord:
-                machine.SystemBus.WriteWord(arg0, (ushort)arg1);
+                cpu.Bus.WriteWord(arg0, (ushort)arg1);
                 break;
 
             case Command.WriteDoubleWord:
-                machine.SystemBus.WriteDoubleWord(arg0, arg1);
+                cpu.Bus.WriteDoubleWord(arg0, arg1);
                 break;
 
             default:

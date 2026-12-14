@@ -59,9 +59,9 @@ Create Machine With Hex File
     [Arguments]                          ${cpu}  ${hook_addr}  ${peripheral_addr}  ${new_address}
     ${hook_script}=                      Catenate  SEPARATOR=\n
                                          ...  from Antmicro.Renode.Peripherals.Bus import BusRangeRegistration
-                                         ...  uart_peripheral = machine.SystemBus.WhatIsAt(${peripheral_addr}, cpu).Peripheral
+                                         ...  uart_peripheral = cpu.Bus.WhatIsAt(${peripheral_addr}, cpu).Peripheral
                                          ...  new_registration = BusRangeRegistration(${new_address}, uart_peripheral.Size, cpu=cpu)
-                                         ...  machine.SystemBus.MoveRegistrationWithinContext(uart_peripheral, new_registration, cpu)
+                                         ...  cpu.Bus.MoveRegistrationWithinContext(uart_peripheral, new_registration, cpu)
     Execute Command                      ${cpu} AddHook ${hook_addr} """${hook_script}"""
 
 
@@ -72,7 +72,7 @@ Move Peripheral
                                          ...  cpu = self.Machine['sysbus.${cpu}']
                                          ...  peripheral = self.Machine['sysbus.${peripheral}']
                                          ...  new_registration = BusRangeRegistration(${new_addr}, peripheral.Size, cpu=cpu)
-                                         ...  self.Machine.SystemBus.MoveRegistrationWithinContext(peripheral, new_registration, cpu)
+                                         ...  cpu.Bus.MoveRegistrationWithinContext(peripheral, new_registration, cpu)
    Execute Command                       python """${move_script}"""
 
 *** Test Cases ***

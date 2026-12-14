@@ -205,7 +205,7 @@ Load Large Bufc Buffer With Counting Pattern
     [Documentation]    Fill a 512-byte BUFC buffer with ${nbytes} bytes of Counting Pattern.
     [Arguments]  ${buffer}  ${nbytes}
     ${ram_address}=             Configure Large Bufc Buffer  ${buffer}
-    Execute Python              for i in range(${nbytes}): self.Machine.SystemBus.WriteByte(${ram_address} + i, (i + 1) & 0xFF)
+    Execute Python              for i in range(${nbytes}): self.Machine['sysbus.cpu'].Bus.WriteByte(${ram_address} + i, (i + 1) & 0xFF)
     Write Bufc Register         ${buffer}  ${BUFC_BUF0_WRITEOFFSET_REG}  ${nbytes}
 
 Write Frame Descriptor
@@ -314,7 +314,7 @@ Rx Buffer Should Contain
     ${buffer_regs}=             Set Variable  ${{${BUFC_BLOCK_ADDRESS} + ${buffer} * ${BUFC_BUFFER_STRIDE}}}
     ${ram}=                     Execute Command  sysbus ReadDoubleWord ${{${buffer_regs} + ${BUFC_BUF0_ADDR_REG}}}
     ${length}=                  Execute Command  sysbus ReadDoubleWord ${{${buffer_regs} + ${BUFC_BUF0_WRITEOFFSET_REG}}}
-    ${actual}=                  Execute Python  '-'.join('%02X' % self.Machine.SystemBus.ReadByte(${ram} + i) for i in range(${length}))
+    ${actual}=                  Execute Python  '-'.join('%02X' % self.Machine['sysbus.cpu'].Bus.ReadByte(${ram} + i) for i in range(${length}))
     Should Be Equal             ${actual}  ${expected}
 
 Frc Interrupt Flags Should Be ${state:(Set|Clear)}

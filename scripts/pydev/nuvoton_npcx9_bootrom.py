@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2010-2024 Antmicro
+# Copyright (c) 2010-2026 Antmicro
 #
 # This file is licensed under the MIT License.
 # Full license text is available in 'licenses/MIT.txt'.
@@ -20,12 +20,13 @@ from System.Security.Cryptography import SHA256, SHA384, SHA512
 
 
 def register_bootrom_hook(addr, func):
-    self["sysbus.cpu"].AddHook(addr, func)
+    cpu = self["sysbus.cpu"]
+    cpu.AddHook(addr, func)
     # Fill the bootrom's function pointer entry with the address that the hook is registered to.
     # For simplicity hooks are added on function pointer locations, no the actual function addresses.
     # The hook address is odd for Thumb mode on ARM_V7.
     hook_addr = addr | 1
-    self.SystemBus.WriteDoubleWord(addr, hook_addr)
+    cpu.Bus.WriteDoubleWord(addr, hook_addr)
     self.InfoLog("Registering bootrom function at 0x{0:X}", hook_addr)
 
 
@@ -58,7 +59,7 @@ def register_bootloader():
         header = FirmwareHeader.from_buffer(array("B", header_data))
 
         firmware = flash.ReadBytes(HEADER_SIZE, header.fw_length)
-        self.SystemBus.WriteBytes(firmware, header.fw_load_addr)
+        cpu.Bus.WriteBytes(firmware, header.fw_load_addr)
 
         cpu.PC = RegisterValue.Create(header.fw_entry, 32)
 
@@ -106,11 +107,11 @@ def register_ncl_functions():
 
     def trng_generate(cpu, addr):
         out_buff = cpu.GetRegister(3).RawValue
-        out_buff_len = self.SystemBus.ReadDoubleWord(cpu.SP.RawValue)
+        out_buff_len = cpu.Bus.ReadDoubleWord(cpu.SP.RawValue)
 
         data = System.Array[System.Byte](range(out_buff_len))
         rng.NextBytes(data)
-        self.SystemBus.WriteBytes(data, out_buff)
+        cpu.Bus.WriteBytes(data, out_buff)
 
         cpu.SetRegister(0, RegisterValue.Create(NCL_STATUS_OK, 32))
         cpu.PC = cpu.LR
@@ -166,7 +167,7 @@ def register_ncl_functions():
             SHAContext.sha_buffer.Clear()
 
             data_addr = cpu.GetRegister(1).RawValue
-            self.SystemBus.WriteBytes(hash, data_addr)
+            cpu.Bus.WriteBytes(hash, data_addr)
 
             cpu.SetRegister(0, RegisterValue.Create(NCL_STATUS_OK, 32))
             cpu.PC = cpu.LR
@@ -177,7 +178,7 @@ def register_ncl_functions():
     def sha_update(cpu, addr):
         data_addr = cpu.GetRegister(1).RawValue
         length = cpu.GetRegister(2).RawValue
-        data = self.SystemBus.ReadBytes(data_addr, length)
+        data = cpu.Bus.ReadBytes(data_addr, length)
 
         SHAContext.sha_buffer.AddRange(data)
 
@@ -211,10 +212,10 @@ def register_download_from_flash():
         src_offset = cpu.GetRegister(0).RawValue
         dest_addr = cpu.GetRegister(1).RawValue
         size = cpu.GetRegister(2).RawValue
-        exe_addr = self.SystemBus.ReadDoubleWord(cpu.SP.RawValue)
+        exe_addr = cpu.Bus.ReadDoubleWord(cpu.SP.RawValue)
 
         data = self["sysbus.internal_flash"].ReadBytes(src_offset, size)
-        self.SystemBus.WriteBytes(data, dest_addr)
+        cpu.Bus.WriteBytes(data, dest_addr)
 
         cpu.PC = RegisterValue.Create(exe_addr, 32)
 
@@ -273,7 +274,7 @@ def register_otpi_functions():
 
         result = MockOTP.otp_key_buffer[address - OTP_KEY_ADDR]
         bytes = System.Array[System.Byte]([result])
-        self.SystemBus.WriteBytes(bytes, data_addr)
+        cpu.Bus.WriteBytes(bytes, data_addr)
 
         set_return_value_and_pc(cpu, API_RET_OTP_STATUS_OK)
 

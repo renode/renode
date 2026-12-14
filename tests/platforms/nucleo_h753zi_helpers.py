@@ -3,14 +3,15 @@ def extract_int_from_bytes(bytes, start, count):
     end = start + int(count)
     return int.from_bytes(bytes[start:end], byteorder='big')
 
-def mc_setup_smmu(stream_id):
+def mc_setup_smmu(stream_id, smmu_name = "sysbus.smmu"):
     stream_id = int(stream_id)
+    smmu = self.Machine[smmu_name]
 
     def poke(addr, val):
-        return self.Machine.SystemBus.WriteQuadWord(addr, val)
+        return self.Machine.GetSystemBus(smmu).WriteQuadWord(addr, val)
 
     def poke32(addr, val):
-        return self.Machine.SystemBus.WriteDoubleWord(addr, val)
+        return self.Machine.GetSystemBus(smmu).WriteDoubleWord(addr, val)
 
     # SMMU registers
     SMMU_BASE = 0x53000000
