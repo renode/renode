@@ -249,10 +249,8 @@ pwr: Python.PythonPeripheral @ sysbus 0x44020800
     initable: true
     filename: "scripts/pydev/flipflop.py"
 
-rcc: Python.PythonPeripheral @ sysbus 0x44020c00
-    size: 0x400
-    initable: true
-    filename: "scripts/pydev/flipflop.py"
+rcc: Miscellaneous.STM32C5_RCC @ sysbus 0x44020C00
+    variant: Variant.C5A3
 
 dwt: Miscellaneous.DWT @ sysbus 0xE0001000
     frequency: 72000000
@@ -273,7 +271,6 @@ sysbus:
         Tag <0x44024000, 0x44024FFF> "DEBUG"
         Tag <0x44022400, 0x44023FFF> "Reserved"
         Tag <0x44021000, 0x44021FFF> "Reserved"
-        Tag <0x44020C00, 0x44020FFF> "RCC"
         Tag <0x44020800, 0x44020BFF> "PWR"
         Tag <0x44020000, 0x440207FF> "Reserved"
         Tag <0x44008000, 0x4400FFFF> "Reserved"
