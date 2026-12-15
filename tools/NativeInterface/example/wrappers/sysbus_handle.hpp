@@ -6,7 +6,7 @@
 
 #include "handle.hpp"
 
-namespace native_host {
+namespace renode_cpp {
 
 //  The system bus of the machine. Each access transfers one `T`, an unsigned
 //  integer whose size in bytes sets the access width.
@@ -42,4 +42,4 @@ private:
     handle<renode_bus_context_t> bus;
 };
 
-}  //  namespace native_host
+}  //  namespace renode_cpp

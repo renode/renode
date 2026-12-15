@@ -5,7 +5,7 @@
 
 #include "handle.hpp"
 
-namespace native_host {
+namespace renode_cpp {
 
 //  A CPU of the machine.
 class cpu_handle {
@@ -44,4 +44,4 @@ private:
     handle<renode_cpu_t> cpu;
 };
 
-}  //  namespace native_host
+}  //  namespace renode_cpp

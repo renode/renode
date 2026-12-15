@@ -17,7 +17,9 @@
 
 //  Parts shared by the native hosts of the tests in tests/native-interface. Most hosts are one
 //  device model that serves the guest's accesses to sysbus.dut through the external control API.
-namespace native_host {
+namespace test_host {
+
+using namespace renode_cpp;
 
 //  The guest ends each test by writing its result to this register of the device.
 constexpr uint64_t test_end_address = 0x10000004;
@@ -152,4 +154,4 @@ exit_code run_named_scenario(const char *script_path, const char *scenario_name,
     return run_test(script_path, set_up, run);
 }
 
-}  //  namespace native_host
+}  //  namespace test_host

@@ -1,9 +1,10 @@
 #include <atomic>
 #include <cstdint>
 
-#include "native_host.hpp"
+#include "test_host.hpp"
 
-using namespace native_host;
+using namespace renode_cpp;
+using namespace test_host;
 
 //  The device serves the guest's write to its start register by writing a word into guest RAM and
 //  then pulsing the GPIO input high and back to low, so that the GPIO controller latches an

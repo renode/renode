@@ -12,7 +12,7 @@
 #include "handle.hpp"
 #include "machine_handle.hpp"
 
-namespace native_host {
+namespace renode_cpp {
 
 //  The name of the host's connection among the externals of the emulation.
 constexpr const char *connection_name = "nativeHost";
@@ -137,4 +137,4 @@ private:
     std::list<custom_command_handler> custom_command_handlers;
 };
 
-}  //  namespace native_host
+}  //  namespace renode_cpp

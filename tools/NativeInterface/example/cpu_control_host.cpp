@@ -3,9 +3,10 @@
 #include <cstdint>
 #include <cstdio>
 
-#include "native_host.hpp"
+#include "test_host.hpp"
 
-using namespace native_host;
+using namespace renode_cpp;
+using namespace test_host;
 using namespace std::chrono_literals;
 
 //  A host that controls the guest's CPU through the external control API.

@@ -7,7 +7,7 @@
 
 #include "handle.hpp"
 
-namespace native_host {
+namespace renode_cpp {
 
 //  Gets the new state of a GPIO after it changes.
 using gpio_state_handler = std::function<void(bool state)>;
@@ -46,4 +46,4 @@ private:
     std::list<gpio_state_handler> state_handlers;
 };
 
-}  //  namespace native_host
+}  //  namespace renode_cpp

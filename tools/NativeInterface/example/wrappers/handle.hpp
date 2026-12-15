@@ -10,7 +10,7 @@
 #include "renode_api.h"
 
 //  Parts shared by the C++ wrappers of the external control API in renode_api.h.
-namespace native_host {
+namespace renode_cpp {
 
 //  Thrown when an external control operation fails. The message names the operation and gives Renode's error.
 struct operation_failed : std::runtime_error {
@@ -62,4 +62,4 @@ handle<T> get_handle(const char *operation, Function function, Arguments... argu
     return handle<T>(result);
 }
 
-}  //  namespace native_host
+}  //  namespace renode_cpp

@@ -12,7 +12,7 @@
 #include "handle.hpp"
 #include "sysbus_handle.hpp"
 
-namespace native_host {
+namespace renode_cpp {
 
 inline uint64_t load_little_endian(const uint8_t *data, uint32_t size)
 {
@@ -133,4 +133,4 @@ private:
     std::list<machine_reset_handler> reset_handlers;
 };
 
-}  //  namespace native_host
+}  //  namespace renode_cpp

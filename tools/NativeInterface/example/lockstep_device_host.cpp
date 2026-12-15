@@ -1,9 +1,10 @@
 #include <chrono>
 #include <cstdint>
 
-#include "native_host.hpp"
+#include "test_host.hpp"
 
-using namespace native_host;
+using namespace renode_cpp;
+using namespace test_host;
 using namespace std::chrono_literals;
 
 //  A host that runs in lockstep with Renode by calling renode_run_for() on the main thread, while

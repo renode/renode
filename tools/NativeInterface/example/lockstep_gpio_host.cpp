@@ -2,9 +2,10 @@
 #include <chrono>
 #include <string>
 
-#include "native_host.hpp"
+#include "test_host.hpp"
 
-using namespace native_host;
+using namespace renode_cpp;
+using namespace test_host;
 
 //  A host that runs in lockstep with Renode, the way a simulator on one thread advances its own
 //  simulation and Renode in turn. The guest CPU keeps copying the GPIO input to the GPIO output.
