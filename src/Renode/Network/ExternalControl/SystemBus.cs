@@ -251,7 +251,7 @@ namespace Antmicro.Renode.Network.ExternalControl
 
             var expectedByteCount = (int)DataCountToByteCount(width, (ulong)count);
             var response = parent.SendRequest(MessagePayload.Event(Identifier, ed, header));
-            response.LogOnError(Identifier, parent.Owner);
+            ThrowOnFailedAccess(response);
             if(response.Data.Length != expectedByteCount)
             {
                 parent.Owner.ErrorLog("Unexpected read callback response legth: {0} expected {1} bytes", response.Data.Length, expectedByteCount);
@@ -275,7 +275,15 @@ namespace Antmicro.Renode.Network.ExternalControl
             var byteCount = DataCountToByteCount(width, (ulong)count);
             var payload = header.AsRawBytes().Concat(value.Skip(startingIndex).Take((int)byteCount));
             var response = parent.SendRequest(MessagePayload.Event(Identifier, ed, payload.ToArray()));
-            response.LogOnError(Identifier, parent.Owner);
+            ThrowOnFailedAccess(response);
+        }
+
+        private void ThrowOnFailedAccess(MessagePayload response)
+        {
+            if(!response.LogOnError(Identifier, parent.Owner))
+            {
+                throw new BusAccessException(BusAccessError.GenericError);
+            }
         }
 
         private bool ValidateParameters(Operation op, AccessWidth width, ulong dataSize, int commandDataCount, out MessagePayload error)

@@ -848,8 +848,11 @@ renode_error_t *renode_get_bus_peripheral(renode_machine_t *machine, const char 
  * @param[in] callback - the callback to be invoked when Renode's system bus is accessed for the given access types and widths.
  * @return A pointer to the error structure if an error occurred, otherwise NULL.
  *
- * All callbacks should set renode_sysbus_event_data_t::access_succeeded to true.
- * By default, it is false.
+ * A callback sets renode_sysbus_event_data_t::access_succeeded to true when it handles the access. The value
+ * is false by default, and an access whose callback leaves it false is a bus error. The CPU that made the
+ * access then takes the exception its architecture defines for a bus error, e.g., a Data Abort on Arm
+ * A-profile, a BusFault on Cortex-M or an access fault on RISC-V. An access from the Monitor, or from
+ * renode_sysbus_read() or renode_sysbus_write(), returns an error instead.
  * If renode_sysbus_event_data_t::access_type is ::SYSBUS_CB_READ, then the callback should set renode_sysbus_event_data_t::data
  * to the value read. By default, it is all zeros, and can be omitted if the access doesn't succeed.
  */
