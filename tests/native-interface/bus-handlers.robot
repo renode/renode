@@ -24,6 +24,32 @@ Should Serve Guest Accesses Through Native Bus Handlers
     ...                             b halt
     Run Guest Program With Native Host  ${program}  bus_handlers_host
 
+Should Take An External Abort When A Native Bus Handler Fails
+    # The host fails each access to its error-triggering register. The CPU starts in EL3, and its
+    # exception handler reports each abort to the host, which checks the abort. The handler then
+    # returns to the instruction after the failed access.
+    ${program}=                     Catenate  SEPARATOR=${\n}
+    ...                             mov x0, #0x10000000      # volatile uint32_t *dut = (volatile uint32_t *)0x10000000;
+    ...                             adr x1, vectors          # Point the CPU at the exception vector table
+    ...                             msr vbar_el3, x1
+    ...                             ldr w2, [x0, #8]         # uint32_t value = dut[REGISTER_TRIGGER_ERROR];
+    ...                             str w2, [x0, #8]         # dut[REGISTER_TRIGGER_ERROR] = value;
+    ...                             mov w3, #1               # dut[REGISTER_TEST_END] = 1;
+    ...                             str w3, [x0, #4]
+    ...                             halt:
+    ...                             wfi                      # for(;;) { wait_for_interrupt(); }
+    ...                             b halt
+    # The exception handler.
+    ...                             .balign 0x800            # VBAR_EL3 needs a table aligned to 2 KiB
+    ...                             vectors:
+    ...                             .skip 0x200              # Skip to the table entry for synchronous exceptions in EL3
+    ...                             str wzr, [x0, #0xc]      # dut[REGISTER_ABORTED] = 0;
+    ...                             mrs x4, elr_el3          # ELR_EL3 += 4;
+    ...                             add x4, x4, #4
+    ...                             msr elr_el3, x4
+    ...                             eret
+    Run Guest Program With Native Host  ${program}  bus_error_host
+
 Should Pass GPIO States Between The Guest And A Native Device
     # Each change takes effect at the next synchronization point, so the guest waits for each
     # change, and a change that never arrives makes the host time out.
