@@ -68,8 +68,15 @@ sysbus:
         Tag <0x40032000 0x1000> "rtc0"
         Tag <0x40034000 0x1000> "em32_flash_controller"
         Tag <0x40036000 0x1000> "clkctrl"
+        // Report USB_PLL_STABLE (bit 7)
+        Tag <0x40036400 0x4> "usb_pll_stable" 0x80
         // Report SYS_PLL_STABLE (bit 9) so Zephyr's clock init can finish polling without a clock-controller model.
         Tag <0x40036404 0x4> "ahb_pll_stable" 0x200
         Tag <0x40038000 0x1000> "usbd"
+        // Report REG_USB_CTRL_UDC_RST_RDY (bit 2)
+        Tag <0x40038000 0x4> "REG_USB_CTRL" 0x2
+        // Report EP_CONFIG_RDY (bit 9)
+        // Report EP_CONFIG_DONE (bit 8)
+        Tag <0x40038004 0x4> "REG_USB_CF_DATA" 0x300
         Tag <0xe000ed90 0x40> "mpu"
         Tag <0xe000e010 0x10> "systick"
