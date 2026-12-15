@@ -7,7 +7,35 @@ nvic0: IRQControllers.NVIC @ {
 }
     -> cpu0@0
 
+// frequencies are hard-coded until EM32F967_ClockControl implementation
 uart1: UART.CMSDK_APB_UART @ sysbus 0x40002000
+    frequency: 48000000
+
+timer1: Timers.Arm_CMSDK_Timer @ sysbus 0x40000000
+    frequency: 48000000
+    IRQ -> nvic0@16
+
+timer2: Timers.Arm_CMSDK_Timer @ sysbus 0x40001000
+    frequency: 48000000
+    IRQ -> nvic0@17
+
+timer3: Timers.Arm_CMSDK_Timer @ sysbus 0x40010000
+    frequency: 48000000
+    IRQ -> nvic0@18
+
+timer4: Timers.Arm_CMSDK_Timer @ sysbus 0x40011000
+    frequency: 48000000
+    IRQ -> nvic0@19
+
+gpioa: GPIOPort.ARM_AHB_GPIO @ sysbus 0x40020000
+    CombinedIRQ -> nvic0@0
+
+gpiob: GPIOPort.ARM_AHB_GPIO @ sysbus 0x40021000
+    CombinedIRQ -> nvic0@1
+
+wdt0: Timers.Arm_CMSDK_Watchdog @ sysbus 0x40035000
+    frequency: 32000
+    IRQ -> nvic0@2
 
 spi2: SPI.Arm_PL022 @ sysbus 0x40013000
     IRQ -> nvic0@25
@@ -32,20 +60,13 @@ sysbus:
         Tag <0x22000 0x2000> "rollback1"
         Tag <0x100a6000 0x2000> "infoctrl / uid / uid"
         Tag <0x8b000 0x1000> "ft_info"
-        Tag <0x40000000 0x1000> "timer1"
-        Tag <0x40001000 0x1000> "timer2"
         Tag <0x40006000 0x1000> "pwm0"
-        Tag <0x40010000 0x1000> "timer3"
-        Tag <0x40011000 0x1000> "timer4"
         Tag <0x40016000 0x1000> "crypto0"
         Tag <0x40018000 0x100> "trng0"
-        Tag <0x40020000 0x1000> "gpioa"
-        Tag <0x40021000 0x1000> "gpiob"
         Tag <0x40030000 0x1000> "sysctrl / pinctrl / uid"
         Tag <0x40031000 0x1000> "pwrctrl"
         Tag <0x40032000 0x1000> "rtc0"
         Tag <0x40034000 0x1000> "em32_flash_controller"
-        Tag <0x40035000 0x1000> "wdt0"
         Tag <0x40036000 0x1000> "clkctrl"
         // Report SYS_PLL_STABLE (bit 9) so Zephyr's clock init can finish polling without a clock-controller model.
         Tag <0x40036404 0x4> "ahb_pll_stable" 0x200
