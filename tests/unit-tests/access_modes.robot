@@ -118,3 +118,61 @@ Should Bus Fault Multiple Times
     # Since the first BusFault is not cleared the second should be escalated to a HardFault and cause a lockup
     ${lockup}=                      Execute Command  cpu IsLockedUp
     Should Be True                  ${lockup}  The CPU did not lock up!
+
+Should Map Memory Over A Peripheral
+    ${platform}=                    Catenate  SEPARATOR=${\n}
+    ...                             cpu: CPU.CortexM @ sysbus
+    ...                             ${SPACE*4}cpuType: "cortex-m33"
+    ...                             ${SPACE*4}nvic: nvic
+    ...
+    ...                             nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    ...                             ${SPACE*4}-> cpu@0
+    ...
+    ...                             code: Memory.MappedMemory @ sysbus ${CODE_ADDRESS}
+    ...                             ${SPACE*4}size: 0x1000
+    ...                             ${SPACE*4}accessModes: .Read
+    ...
+    ...                             peri: Mocks.AccessModesTester @ sysbus ${MEMORY_ADDRESS}
+    ...                             ${SPACE*4}preinit:
+    ...                             ${SPACE*4}${SPACE*4}include @${CURDIR}/AccessModesTester.cs
+
+    Execute Command                 mach create
+    Execute Command                 machine LoadPlatformDescriptionFromString """${platform}"""
+
+    Create Log Tester               0
+    Assemble Program
+    ...                             ${VECTOR_TABLE}
+    ...                             bus_fault: b .
+    ...
+    ...                             main:
+    ...                               mov r3, #${MEMORY_ADDRESS}
+    ...                               movs r0, #0xAA
+    ...                               str r0, [r3]
+    ...                               ldr r4, [r3]
+    ...                               str r0, [r3]
+    ...                               ldr r4, [r3]
+    ...                               ldr r4, [r3]
+    ...                               str r0, [r3]
+
+    Execute Command                 cpu Step 2  # Setup addresses
+
+    Execute Command                 cpu Step 1  # Store through IO
+    Wait For Log Entry              Unmapped write!
+
+    Execute Command                 cpu Step 1  # Load through IO (and map the address for writing)
+    Register Should Be Equal        4  0x11223344
+
+    Execute Command                 cpu Step 1  # Store through a pointer
+    Should Not Be In Log            Unmapped write!
+
+    Execute Command                 cpu Step 1  # Load through IO (and map the address for both access types)
+    Register Should Be Equal        4  0x44332211
+
+    Execute Command                 cpu Step 1  # Load through a pointer
+    Should Not Be In Log            Unmapped read!
+    Register Should Be Equal        4  0xAA
+
+    Execute Command                 peri Reset  # Reset the peripheral to remove all mapped segments
+
+    Execute Command                 cpu Step 1  # Store through IO
+    Wait For Log Entry              Unmapped write!
