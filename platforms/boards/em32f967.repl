@@ -40,6 +40,9 @@ wdt0: Timers.Arm_CMSDK_Watchdog @ sysbus 0x40035000
 spi2: SPI.Arm_PL022 @ sysbus 0x40013000
     IRQ -> nvic0@25
 
+crypto0: Crypto.EM32F967_Encrypt @ sysbus 0x40016000
+    IRQ -> nvic0@40
+
 flash0: Memory.MappedMemory @ sysbus 0x10000000
     size: 0x86000
 
@@ -61,7 +64,6 @@ sysbus:
         Tag <0x100a6000 0x2000> "infoctrl / uid / uid"
         Tag <0x8b000 0x1000> "ft_info"
         Tag <0x40006000 0x1000> "pwm0"
-        Tag <0x40016000 0x1000> "crypto0"
         Tag <0x40018000 0x100> "trng0"
         Tag <0x40030000 0x1000> "sysctrl / pinctrl / uid"
         Tag <0x40031000 0x1000> "pwrctrl"
