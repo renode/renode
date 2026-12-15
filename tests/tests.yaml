@@ -347,6 +347,7 @@
 - tests/platforms/nucleo_c56re.robot
 - tests/peripherals/NXP_S32K3XX_ADC.robot
 - tests/platforms/em32f967.robot
+- tests/platforms/Kendryte_K210.robot
 
 - signal_handling:
   - tests/unit-tests/signal_handling.robot
