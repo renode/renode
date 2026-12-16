@@ -161,7 +161,7 @@ Sum Pool Continues From IFM2 Accumulators
     ...                             address(Cmd1.SET_IFM_STRIDE_Y, 2)
     ...                             cmd0(Cmd0.SET_IFM2_PRECISION, ifm_precision(IfmPrecision.S32))
     ...                             address(Cmd1.SET_IFM2_STRIDE_X, 4)
-    ...                             cmd0(Cmd0.SET_ACC_FORMAT, 0x20)  # acc_input = ifm2, i32 accumulator
+    ...                             cmd0(Cmd0.SET_ACC_FORMAT, accumulator_format(accumulator_input=AccumulatorInput.IFM2))  # i32 accumulator
     ...                             cmd0(Cmd0.SET_KERNEL_WIDTH_M1, 2 - 1)
     ...                             cmd0(Cmd0.SET_KERNEL_HEIGHT_M1, 2 - 1)
     ...                             cmd0(Cmd0.OP_POOL, Pooling.SUM)
@@ -178,7 +178,7 @@ None Pool Passes IFM2 Accumulators Through
     ${words}=                       Build NPU Commands
     ...                             cmd0(Cmd0.SET_IFM2_PRECISION, ifm_precision(IfmPrecision.S32))
     ...                             address(Cmd1.SET_IFM2_STRIDE_X, 4)
-    ...                             cmd0(Cmd0.SET_ACC_FORMAT, 0x20)  # acc_input = ifm2, i32 accumulator
+    ...                             cmd0(Cmd0.SET_ACC_FORMAT, accumulator_format(accumulator_input=AccumulatorInput.IFM2))  # i32 accumulator
     ...                             cmd0(Cmd0.SET_OFM_WIDTH_M1, 4 - 1)
     ...                             cmd0(Cmd0.OP_POOL, Pooling.NONE)
     ...                             stop()
@@ -297,7 +297,7 @@ Pooling Rejects Kernel Dilation
 Accumulator Input Requires A 32-Bit IFM2
     # acc_input = ifm2 with the default int8 IFM2.
     ${words}=                       Build NPU Commands
-    ...                             cmd0(Cmd0.SET_ACC_FORMAT, 0x20)
+    ...                             cmd0(Cmd0.SET_ACC_FORMAT, accumulator_format(accumulator_input=AccumulatorInput.IFM2))
     ...                             cmd0(Cmd0.OP_POOL, Pooling.SUM)
     ...                             stop()
     Run Command Stream And Check Parse Error  ${words}  Accumulator input needs a signed 32-bit IFM2
@@ -336,7 +336,7 @@ Sum Pool With A 48-Bit Accumulator Uses 48-Bit Biases
     ...                             cmd0(Cmd0.SET_OFM_DEPTH_M1, 2 - 1)
     ...                             cmd0(Cmd0.SET_OFM_PRECISION, ofm_precision(OfmPrecision.S8))
     ...                             @{SCALE_STREAM}
-    ...                             cmd0(Cmd0.SET_ACC_FORMAT, 1)  # acc_format = i48
+    ...                             cmd0(Cmd0.SET_ACC_FORMAT, accumulator_format(accumulator=Accumulator.INT48))
     ...                             cmd0(Cmd0.SET_KERNEL_WIDTH_M1, 2 - 1)
     ...                             cmd0(Cmd0.SET_KERNEL_HEIGHT_M1, 2 - 1)
     ...                             cmd0(Cmd0.OP_POOL, Pooling.SUM)

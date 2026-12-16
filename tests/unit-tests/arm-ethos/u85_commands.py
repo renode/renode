@@ -406,6 +406,20 @@ def broadcast(height=False, width=False, channel=False, scalar=False):
     )
 
 
+def accumulator_format(
+    accumulator=Accumulator.INT32,
+    accumulator_input=AccumulatorInput.RESET,
+    accumulator_output=AccumulatorOutput.ENABLE,
+    microblock=Microblock.U1X1,
+):
+    return (
+        int(accumulator)
+        | (int(accumulator_input) << 4)
+        | (int(accumulator_output) << 6)
+        | (int(microblock) << 8)
+    )
+
+
 def scalar(value):
     return cmd1(Cmd1.SET_OP_SCALAR, value)
 
