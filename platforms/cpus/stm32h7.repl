@@ -639,90 +639,90 @@ timer17:
     0 -> gpioPortB#07@01 | gpioPortB#09@01 | gpioPortF#07@01 | gpioPortF#09@01
 
 gpioPortA:
-    0 -> timer2@00 | timer5@00
-    1 -> timer2@01 | timer5@01 | timer15@00
-    2 -> timer2@02 | timer5@02 | timer15@00
-    3 -> timer2@03 | timer5@03 | timer15@01
-    5 -> timer2@00 | timer8@00
-    6 -> timer3@00 | timer13@00
-    7 -> timer1@00 | timer3@01 | timer8@00 | timer14@00
-    8 -> timer1@00
-    9 -> timer1@01
-    10 -> timer1@02
-    11 -> timer1@03
-    15 -> timer2@00
+    0 -> syscfg#0@0 | timer2@00 | timer5@00
+    1 -> syscfg#0@1 | timer2@01 | timer5@01 | timer15@00
+    2 -> syscfg#0@2 | timer2@02 | timer5@02 | timer15@00
+    3 -> syscfg#0@3 | timer2@03 | timer5@03 | timer15@01
+    5 -> syscfg#0@5 | timer2@00 | timer8@00
+    6 -> syscfg#0@6 | timer3@00 | timer13@00
+    7 -> syscfg#0@7 | timer1@00 | timer3@01 | timer8@00 | timer14@00
+    8 -> syscfg#0@8 | timer1@00
+    9 -> syscfg#0@9 | timer1@01
+    10 -> syscfg#0@10 | timer1@02
+    11 -> syscfg#0@11 | timer1@03
+    15 -> syscfg#0@15 | timer2@00
 
 gpioPortB:
-    0 -> timer1@01 | timer3@02 | timer8@01
-    1 -> timer1@02 | timer3@03 | timer8@02
-    3 -> timer2@01
-    4 -> timer3@00
-    5 -> timer3@01
-    6 -> timer4@00 | timer16@00
-    7 -> timer4@01 | timer17@00
-    8 -> timer4@02 | timer16@00
-    9 -> timer4@03 | timer17@00
-    10 -> timer2@02
-    11 -> timer2@03
-    13 -> timer1@00
-    14 -> timer1@01 | timer8@01 | timer12@00
-    15 -> timer1@02 | timer8@02 | timer12@01
+    0 -> syscfg#1@0 | timer1@01 | timer3@02 | timer8@01
+    1 -> syscfg#1@1 | timer1@02 | timer3@03 | timer8@02
+    3 -> syscfg#1@3 | timer2@01
+    4 -> syscfg#1@4 | timer3@00
+    5 -> syscfg#1@5 | timer3@01
+    6 -> syscfg#1@6 | timer4@00 | timer16@00
+    7 -> syscfg#1@7 | timer4@01 | timer17@00
+    8 -> syscfg#1@8 | timer4@02 | timer16@00
+    9 -> syscfg#1@9 | timer4@03 | timer17@00
+    10 -> syscfg#1@10 | timer2@02
+    11 -> syscfg#1@11 | timer2@03
+    13 -> syscfg#1@13 | timer1@00
+    14 -> syscfg#1@14 | timer1@01 | timer8@01 | timer12@00
+    15 -> syscfg#1@15 | timer1@02 | timer8@02 | timer12@01
 
 gpioPortC:
-    6 -> timer3@00 | timer8@00
-    7 -> timer3@01 | timer8@01
-    8 -> timer3@02 | timer8@02
-    9 -> timer3@03 | timer8@03
+    6 -> syscfg#2@6 | timer3@00 | timer8@00
+    7 -> syscfg#2@7 | timer3@01 | timer8@01
+    8 -> syscfg#2@8 | timer3@02 | timer8@02
+    9 -> syscfg#2@9 | timer3@03 | timer8@03
 
 gpioPortD:
-    12 -> timer4@00
-    13 -> timer4@01
-    14 -> timer4@02
-    15 -> timer4@03
+    12 -> syscfg#3@12 | timer4@00
+    13 -> syscfg#3@13 | timer4@01
+    14 -> syscfg#3@14 | timer4@02
+    15 -> syscfg#3@15 | timer4@03
 
 gpioPortE:
-    4 -> timer15@00
-    5 -> timer15@00
-    6 -> timer15@01
-    8 -> timer1@00
-    9 -> timer1@00
-    10 -> timer1@01
-    11 -> timer1@01
-    12 -> timer1@02
-    13 -> timer1@02
-    14 -> timer1@03
+    4 -> syscfg#4@4 | timer15@00
+    5 -> syscfg#4@5 | timer15@00
+    6 -> syscfg#4@6 | timer15@01
+    8 -> syscfg#4@8 | timer1@00
+    9 -> syscfg#4@9 | timer1@00
+    10 -> syscfg#4@10 | timer1@01
+    11 -> syscfg#4@11 | timer1@01
+    12 -> syscfg#4@12 | timer1@02
+    13 -> syscfg#4@13 | timer1@02
+    14 -> syscfg#4@14 | timer1@03
 
 gpioPortF:
-    6 -> timer16@00
-    7 -> timer17@00
-    8 -> timer13@00 | timer16@00
-    9 -> timer14@00 | timer17@00
+    6 -> syscfg#5@6 | timer16@00
+    7 -> syscfg#5@7 | timer17@00
+    8 -> syscfg#5@8 | timer13@00 | timer16@00
+    9 -> syscfg#5@9 | timer14@00 | timer17@00
 
 gpioPortH:
-    6 -> timer12@00
-    9 -> timer12@01
-    10 -> timer5@00
-    11 -> timer5@01
-    12 -> timer5@02
+    6 -> syscfg#7@6 | timer12@00
+    9 -> syscfg#7@9 | timer12@01
+    10 -> syscfg#7@10 | timer5@00
+    11 -> syscfg#7@11 | timer5@01
+    12 -> syscfg#7@12 | timer5@02
 
 gpioPortI:
-    0 -> timer5@03
-    2 -> timer8@03
-    5 -> timer8@00
-    6 -> timer8@01
-    7 -> timer8@02
+    0 -> syscfg#8@0 | timer5@03
+    2 -> syscfg#8@2 | timer8@03
+    5 -> syscfg#8@5 | timer8@00
+    6 -> syscfg#8@6 | timer8@01
+    7 -> syscfg#8@7 | timer8@02
 
 gpioPortJ:
-    6 -> timer8@01
-    7 -> timer8@01
-    8 -> timer1@02 | timer8@00
-    9 -> timer1@02 | timer8@00
-    10 -> timer1@01 | timer8@01
-    11 -> timer1@01 | timer8@01
+    6 -> syscfg#9@6 | timer8@01
+    7 -> syscfg#9@7 | timer8@01
+    8 -> syscfg#9@8 | timer1@02 | timer8@00
+    9 -> syscfg#9@9 | timer1@02 | timer8@00
+    10 -> syscfg#9@10 | timer1@01 | timer8@01
+    11 -> syscfg#9@11 | timer1@01 | timer8@01
 
 gpioPortK:
-    0 -> timer1@00 | timer8@02
-    1 -> timer1@00 | timer8@02
+    0 -> syscfg#10@0 | timer1@00 | timer8@02
+    1 -> syscfg#10@1 | timer1@00 | timer8@02
 
 sdmmc: SD.STM32HSDMMC @ sysbus 0x52007000
     IRQ -> nvic@49
