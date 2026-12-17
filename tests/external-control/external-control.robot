@@ -222,9 +222,9 @@ Should Run ADC Sample On Named Discrete Values
     Execute Command                 mach set "ECUD"
 
     ${states}=                      Create Dictionary
-    ...                             left=0
-    ...                             middle=1650
-    ...                             right=3300
+    ...                             off=0
+    ...                             accessory=1650
+    ...                             ignition=3300
 
     FOR  ${state}  IN  @{states}
         Execute Sample                  adc  ${PORT}  ECUD  adc1  9  ${states}[${state}]mV

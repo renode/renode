@@ -40,10 +40,10 @@ Battery LED Toggling From Engine Key
     Execute Command             emulation RunFor "5s"
     Assert And Hold Led State   false   timeoutAssert=0     timeoutHold=${LEDHoldingTimeout}
 
-    Execute Command             adc1.engineKey CurrentState "middle"
+    Execute Command             adc1.engineKey CurrentState "accessory"
     Assert And Hold Led State   true    timeoutAssert=1     timeoutHold=${LEDHoldingTimeout}
 
-    Execute Command             adc1.engineKey CurrentState "left"
+    Execute Command             adc1.engineKey CurrentState "off"
     Assert And Hold Led State   false   timeoutAssert=1     timeoutHold=${LEDHoldingTimeout}
 
 Provide Started Platform
@@ -380,7 +380,7 @@ ECUA Should Display Actuators Changes
 
     # Arbitrary sequence of commands executed before saving the reference frame
     Execute Command         mach set "ECUD"
-    Execute Command         adc1.engineKey CurrentState "middle"
+    Execute Command         adc1.engineKey CurrentState "accessory"
     Execute Command         mach set "ECUB"
     Execute Command         adc1.parkingBrake CurrentState "on"
     Execute Command         adc1.wheel Percentage 50
