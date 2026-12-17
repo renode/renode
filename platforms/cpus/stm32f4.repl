@@ -166,6 +166,7 @@ iwdg: Timers.STM32_IndependentWatchdog @ sysbus 0x40003000
     frequency: 32000
     windowOption: false
     defaultPrescaler: 0x4
+    rcc: rcc
 
 rtc: Timers.STM32F4_RTC @ sysbus 0x40002800
     AlarmIRQ -> nvic@41
