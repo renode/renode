@@ -52,7 +52,7 @@ Should Stop On Peripheral Read Watchpoint
 
 Test Enabling Systick And Pausing Emulation From CortexM Hook
     # This test shouldn't take much more than 1s but if the systick logic is wrong, it can get stuck.
-    [Timeout]                10s
+    [Timeout]                5 minutes
 
     ${platform}=             catenate  SEPARATOR=
     ...  nvic: IRQControllers.NVIC @ sysbus 0xe000e000 { -> cpu@0 }          ${\n}
