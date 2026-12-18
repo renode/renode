@@ -1,0 +1,16 @@
+emulation CreateUARTHub "host_hub"
+
+$name="hifive-unleashed"
+include @scripts/single-node/hifive_unleashed.resc
+connector Connect sysbus.uart0 host_hub
+mach clear
+
+$name="nucleo_f767zi_wallabmc"
+$bin?=@https://dl.antmicro.com/projects/renode/zephyr--nucleo_f767zi_wallabmc_rails.elf-s_10330568-99ce7dcb2e4ba104ef92b77c9d232dcc080ee80c
+include $ORIGIN/nucleo_f767zi_wallabmc.resc
+# Connect pwr_en to pwr_good
+machine LoadPlatformDescriptionFromString "gpioPortG: { 0 -> gpioPortG@1 }"
+connector Connect sysbus.usart6 host_hub
+
+include $ORIGIN/wallabmc_host_glue.py
+wallabmc_host_attach "nucleo_f767zi_wallabmc" "hifive-unleashed"
