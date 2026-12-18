@@ -9,6 +9,7 @@ ${RX_DIGIT_2}        b
 ${RX_DIGIT_3}        c
 ${PROMPT}                   uart:~$
 ${UART}                     sysbus.uart1
+${TRNG_ELF}                 @https://dl.antmicro.com/projects/renode/em32f967--zephyr-shell_trng.elf-s_983044-a0ea46013daf4d708b76db8418d57a4b349ee03a
 
 
 *** Keywords ***
@@ -50,3 +51,16 @@ Should Complete Interrupt-Based SPI Transfer
 Should Complete Polling SPI Transfer
     Boot SPI Shell          ${POLLING_ELF}
     Run SPI Transfer
+
+Should Print Requested Number Of Random Bytes
+    Execute Command         $bin=@${TRNG_ELF}
+    Execute Command         include @scripts/single-node/em32f967.resc
+    Create Terminal Tester  ${UART}
+
+    Wait For Prompt On Uart  ${PROMPT}
+    Write Line To Uart      trng trng0 1
+    Wait For Line On Uart   ^[0-9a-f]{2}$    treatAsRegex=true
+
+    Wait For Prompt On Uart  ${PROMPT}
+    Write Line To Uart      trng trng0 33
+    Wait For Line On Uart   ^[0-9a-f]{66}$    treatAsRegex=true
