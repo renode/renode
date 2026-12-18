@@ -187,20 +187,41 @@ class Coverage:
         address_count_cache: dict[int, CodeLine] = {}
         # Bytes claimed by a second source line. The first line keeps the address; there is no
         # correct way to credit both, and printing one message per byte drowns the report.
+        # We keep the actual conflicting lines and their corresponding addresses for debug printing only.
         conflicting_addresses = 0
+        conflicts: dict[tuple[CodeLine, CodeLine], list[int]] = {} # (kept, ignored) -> [min_addr, max_addr, count]
 
         for line in code_lines_with_address:
             for addr in line.addresses:
                 addr_lo = addr.low
                 while addr_lo < addr.high:
-                    if not addr_lo in address_count_cache:
+                    existing = address_count_cache.get(addr_lo)
+                    # If we haven't encountered this line before, keep its address
+                    # Else we have a conflict - count it
+                    # We record all lines that are mapped to that address in debug mode only so there's no overhead if we don't need conflict reports
+                    if existing is None:
                         address_count_cache[addr_lo] = line
-                    else:
+                    elif existing is not line:
                         conflicting_addresses += 1
+                        if self.debug:
+                            key = (existing, line)
+                            if key not in conflicts:
+                                conflicts[key] = [addr_lo, addr_lo, 1]
+                            else:
+                                entry = conflicts[key]
+                                entry[0] = min(entry[0], addr_lo)
+                                entry[1] = max(entry[1], addr_lo)
+                                entry[2] += 1
+                                
                     # This is a naive approach. If memory usage is of greater concern, find a better way to store ranges
                     addr_lo += 1
+
         if conflicting_addresses:
             print(f"{conflicting_addresses} addresses are claimed by more than one source line; keeping the first line")
+            if self.debug:
+                for (kept, ignored), (lo, hi, count) in conflicts.items():
+                    print(f"{kept.filename}:{kept.number} shadows {ignored.filename}:{ignored.number} ({count} bytes, 0x{lo:x}-0x{hi + 1:x})")
+
         return address_count_cache
 
     def _build_code_lines_dict(self) -> dict[str, list[CodeLine]]:
