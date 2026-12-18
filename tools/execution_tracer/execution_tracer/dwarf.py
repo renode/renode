@@ -9,7 +9,7 @@ from __future__ import annotations
 import fnmatch
 import os
 import typing
-from typing import IO, TYPE_CHECKING, BinaryIO, Generator, Iterable, NamedTuple
+from typing import IO, TYPE_CHECKING, BinaryIO, Generator, Iterable, NamedTuple, Optional
 from elftools.common.utils import bytes2str
 from elftools.elf.elffile import ELFFile
 from elftools.dwarf.descriptions import describe_form_class
@@ -29,14 +29,18 @@ def get_dwarf_info(elf_file_handler: BinaryIO) -> 'DWARFInfo':
         )
     return elf_file.get_dwarf_info()
 
-def find_code_files(dwarf_info: 'DWARFInfo', substitute_paths: Iterable[PathSubstitution], ignore_paths: Iterable[str], verbose=True, entries: Iterable[DWARFLineProgramEntry] = None) -> list[IO]:
+def find_code_files(dwarf_info: Optional['DWARFInfo'], substitute_paths: Iterable[PathSubstitution], ignore_paths: Iterable[str], verbose=True, entries: Optional[Iterable[DWARFLineProgramEntry]] = None) -> list[IO]:
     unique_files: set[str] = set()
     code_files: list[IO] = []
     if verbose:
         print('Attempting to resolve source files by scanning DWARF data...')
+    
     # `entries` lets callers reuse line program entries they already decoded
     if entries is None:
+        if dwarf_info is None:
+            raise ValueError("Either dwarf_info or entries must be provided")
         entries = get_addresses(dwarf_info)
+        
     for entry in entries:
         absolute_path = os.path.join(entry.file_path, entry.file_name)
         if any(fnmatch.fnmatch(absolute_path, pat) for pat in ignore_paths):
