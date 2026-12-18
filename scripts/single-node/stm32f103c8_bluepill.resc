@@ -1,0 +1,18 @@
+:name: STM32F103C8 Blue Pill
+:description: This script runs a UART and LED demo on the Blue Pill (STM32F103C8T6) board.
+
+using sysbus
+$name?="bluepill"
+mach create $name
+machine LoadPlatformDescription @platforms/boards/stm32f103c8_bluepill.repl
+
+$bin?=@https://dl.antmicro.com/projects/renode/stm32f103c8_bluepill-hello.elf-s_693236-aa796a14f7641f3ff88b9319433da5b27d35f1d1
+
+showAnalyzer usart1
+
+macro reset
+"""
+    sysbus LoadELF $bin
+"""
+
+runMacro $reset
