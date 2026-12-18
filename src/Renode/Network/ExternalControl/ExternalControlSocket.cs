@@ -192,6 +192,10 @@ namespace Antmicro.Renode.Network
                         socket.Listen(backlog: 1);
 
                         listenerSocket = socket;
+                        // The user could pick port 0, so store the OS-assigned port to report it
+                        // and reuse it when reconnecting.
+                        port = ((IPEndPoint)socket.LocalEndPoint).Port;
+                        this.Log(LogLevel.Info, "Listening for connections on port: {0}", port);
                     }
                 }
                 catch(SocketException e)
@@ -280,7 +284,6 @@ namespace Antmicro.Renode.Network
         {
             if(!isClient)
             {
-                this.Log(LogLevel.Info, "Listening for connections on port: {0}", port);
                 while(true)
                 {
                     lock(socketLocker)
@@ -442,7 +445,7 @@ namespace Antmicro.Renode.Network
         private ExternalControlEndpoint endpoint;
 
         private readonly bool isClient;
-        private readonly int port;
+        private int port;
         private readonly object socketLocker = new object();
         private readonly object rxThreadLocker = new object();
         private readonly object stateLocker = new object();
