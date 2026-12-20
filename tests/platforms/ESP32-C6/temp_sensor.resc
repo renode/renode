@@ -1,0 +1,7 @@
+# ESP-IDF example peripherals/temperature_sensor/temp_sensor: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $temp_sensor_flash
+sysbus.bootloader LoadApplication $temp_sensor_flash 0x10000 9000
+sysbus LoadSymbolsFrom $temp_sensor_elf
+sysbus.bootloader ApplyFirmwareHooks $temp_sensor_elf
+showAnalyzer sysbus.uart0

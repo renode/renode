@@ -1,0 +1,19 @@
+// Espressif ESP32-C6-DevKitC-1 v1.2 (module ESP32-C6-WROOM-1-N8)
+// https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/
+// UART0 goes to the USB-UART bridge.
+using "platforms/cpus/esp32c6.repl"
+
+// 8 MB flash on the N8 module
+spi1:
+    flashSize: 0x800000
+    jedecId: 0xC84017
+
+// BOOT button on GPIO9, pulled up, low when pressed. EN (reset) is "machine Reset".
+boot_button: Miscellaneous.Button @ gpio 9
+    invert: true
+    -> gpio@9
+
+// RGB LED: one WS2812 on GPIO8. The GPIO matrix is not modeled: the LED listens to RMT TX channel 0,
+// the channel ESP-IDF allocates first.
+rgb_led: Miscellaneous.WS2812Strip @ rmt 0
+    ledCount: 1

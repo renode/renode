@@ -1,0 +1,8 @@
+# ESP-IDF example peripherals/i2s/i2s_basic/i2s_std (duplex, 16 kHz, 32-bit stereo, DOUT looped back to DIN):
+# binaries: tests/platforms/ESP32-C6/esp32c6.resource. Record what I2S sends: sysbus.i2s StartRecording @/tmp/i2s.wav (StopRecording to close)
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $i2s_std_flash
+sysbus.bootloader LoadApplication $i2s_std_flash 0x10000 9000
+sysbus LoadSymbolsFrom $i2s_std_elf
+sysbus.bootloader ApplyFirmwareHooks $i2s_std_elf
+showAnalyzer sysbus.uart0

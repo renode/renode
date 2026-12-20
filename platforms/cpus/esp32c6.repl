@@ -1,0 +1,304 @@
+// ESP32-C6, high-performance RISC-V core.
+// Addresses: ESP-IDF v5.3.1 components/soc/esp32c6/include/soc/soc.h and soc/reg_base.h,
+// ESP32-C6 Technical Reference Manual, chapter "System and Memory".
+// Blocks without a model are ESP32C6_StubBlock: a plain register file that logs the first access to each register.
+
+// rv32imac @ 160 MHz. The ESP-IDF tick comes from SYSTIMER, not from the CLINT mtime: no time provider.
+cpu: CPU.RiscV32 @ sysbus
+    cpuType: "rv32imac_zicsr_zifencei"
+    privilegedArchitecture: PrivilegedArchitecture.Priv1_11
+    timeProvider: empty
+    hartId: 0
+    // 1 instruction = 1 cycle at 160 MHz
+    PerformanceInMips: 160
+    init:
+        // Espressif PMA CSRs: PMACFG0..15 at 0xBC0, PMAADDR0..15 at 0xBD0 (riscv/csr.h).
+        // Memory attributes are not enforced: read 0, writes ignored.
+        RegisterCSRStub 0xBC0 "PMACFG0" 0
+        RegisterCSRStub 0xBC1 "PMACFG1" 0
+        RegisterCSRStub 0xBC2 "PMACFG2" 0
+        RegisterCSRStub 0xBC3 "PMACFG3" 0
+        RegisterCSRStub 0xBC4 "PMACFG4" 0
+        RegisterCSRStub 0xBC5 "PMACFG5" 0
+        RegisterCSRStub 0xBC6 "PMACFG6" 0
+        RegisterCSRStub 0xBC7 "PMACFG7" 0
+        RegisterCSRStub 0xBC8 "PMACFG8" 0
+        RegisterCSRStub 0xBC9 "PMACFG9" 0
+        RegisterCSRStub 0xBCA "PMACFG10" 0
+        RegisterCSRStub 0xBCB "PMACFG11" 0
+        RegisterCSRStub 0xBCC "PMACFG12" 0
+        RegisterCSRStub 0xBCD "PMACFG13" 0
+        RegisterCSRStub 0xBCE "PMACFG14" 0
+        RegisterCSRStub 0xBCF "PMACFG15" 0
+        RegisterCSRStub 0xBD0 "PMAADDR0" 0
+        RegisterCSRStub 0xBD1 "PMAADDR1" 0
+        RegisterCSRStub 0xBD2 "PMAADDR2" 0
+        RegisterCSRStub 0xBD3 "PMAADDR3" 0
+        RegisterCSRStub 0xBD4 "PMAADDR4" 0
+        RegisterCSRStub 0xBD5 "PMAADDR5" 0
+        RegisterCSRStub 0xBD6 "PMAADDR6" 0
+        RegisterCSRStub 0xBD7 "PMAADDR7" 0
+        RegisterCSRStub 0xBD8 "PMAADDR8" 0
+        RegisterCSRStub 0xBD9 "PMAADDR9" 0
+        RegisterCSRStub 0xBDA "PMAADDR10" 0
+        RegisterCSRStub 0xBDB "PMAADDR11" 0
+        RegisterCSRStub 0xBDC "PMAADDR12" 0
+        RegisterCSRStub 0xBDD "PMAADDR13" 0
+        RegisterCSRStub 0xBDE "PMAADDR14" 0
+        RegisterCSRStub 0xBDF "PMAADDR15" 0
+
+// Internal ROM, 320 KB (SOC_IROM_MASK_LOW/HIGH)
+rom: Memory.MappedMemory @ sysbus 0x40000000
+    size: 0x50000
+
+// HP SRAM, 512 KB, single I/D view (SOC_IRAM_LOW/HIGH = SOC_DRAM_LOW/HIGH)
+hp_sram: Memory.MappedMemory @ sysbus 0x40800000
+    size: 0x80000
+
+// LP SRAM, 16 KB (SOC_RTC_IRAM_LOW/HIGH)
+lp_sram: Memory.MappedMemory @ sysbus 0x50000000
+    size: 0x4000
+
+// Flash window, 16 MB, shared I/D (SOC_IROM_LOW). Filled by the MMU model (spi0) with the mapped flash pages.
+flash_window: Memory.MappedMemory @ sysbus 0x42000000
+    size: 0x1000000
+
+// UART0, IRQ source 43 (ETS_UART0_INTR_SOURCE)
+uart0: UART.ESP32C6_UART @ sysbus 0x60000000
+    IRQ -> interrupt_matrix@43
+
+// PLIC_MX: enable/type/clear/priority/threshold of the 31 CPU lines (soc/plic_reg.h).
+// All lines go to MEIP; VectorTable (set by the application script) dispatches to the right vector.
+plic_mx: IRQControllers.ESP32C6_PlicMx @ sysbus 0x20001000
+    cpu: cpu
+    IRQ -> cpu@11
+plic_ux: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x20001400  // DR_REG_PLIC_UX_BASE
+    size: 0x400
+clint_m: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x20001800  // DR_REG_CLINT_M_BASE
+    size: 0x400
+clint_u: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x20001C00  // DR_REG_CLINT_U_BASE
+    size: 0x1000
+// UART1, IRQ source 44 (ETS_UART1_INTR_SOURCE). Pins come from the GPIO matrix, not modeled: the port is used directly.
+uart1: UART.ESP32C6_UART @ sysbus 0x60001000
+    IRQ -> interrupt_matrix@44
+// SPI_MEM0 with the flash MMU (soc/spi_mem_reg.h): copies each mapped flash page to flash_window
+spi0: Miscellaneous.ESP32C6_FlashMmu @ sysbus 0x60002000
+    flash: spi1
+// SPI_MEM1 + 4 MB flash (ESP32-C6-MINI-1 / WROOM-1 H4). The image is loaded by script (LoadImage).
+spi1: SPI.ESP32C6_SpiMemFlash @ sysbus 0x60003000
+    flashSize: 0x400000
+// I2C0, IRQ source 50 (ETS_I2C_EXT0_INTR_SOURCE). Slaves are added by the board file.
+i2c0: I2C.ESP32C6_I2C @ sysbus 0x60004000
+    IRQ -> interrupt_matrix@50
+uhci0: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60005000  // DR_REG_UHCI0_BASE
+    size: 0x1000
+// RMT, transmit side (soc/rmt_reg.h), channel memory at +0x400; IRQ source 49 (ETS_RMT_INTR_SOURCE)
+rmt: Miscellaneous.ESP32C6_Rmt @ sysbus 0x60006000
+    IRQ -> interrupt_matrix@49
+// LED PWM controller (soc/ledc_reg.h), IRQ source 45 (ETS_LEDC_INTR_SOURCE)
+ledc: Miscellaneous.ESP32C6_Ledc @ sysbus 0x60007000
+    IRQ -> interrupt_matrix@45
+// TIMG0: MWDT0 = task watchdog in ESP-IDF, WDT IRQ source 53 (ETS_TG0_WDT_LEVEL_INTR_SOURCE)
+timergroup0: Miscellaneous.ESP32C6_TimerGroup @ sysbus 0x60008000
+    name: "timergroup0"
+    clkrst: lp_clkrst
+    cpuResetCause: 0x0B
+    systemResetCause: 0x07
+    IRQ -> interrupt_matrix@53
+// TIMG1: MWDT1 = interrupt watchdog in ESP-IDF, WDT IRQ source 56 (ETS_TG1_WDT_LEVEL_INTR_SOURCE)
+timergroup1: Miscellaneous.ESP32C6_TimerGroup @ sysbus 0x60009000
+    name: "timergroup1"
+    clkrst: lp_clkrst
+    cpuResetCause: 0x11
+    systemResetCause: 0x08
+    IRQ -> interrupt_matrix@56
+// SYSTIMER: TARGET0..2 -> IRQ sources 57..59 (ETS_SYSTIMER_TARGET0..2_INTR_SOURCE)
+systimer: Timers.ESP32C6_SysTimer @ sysbus 0x6000A000
+    [0-2] -> interrupt_matrix@[57-59]
+// TWAI0/1 (CAN): IRQ sources 46/47 (ETS_TWAI0/1_INTR_SOURCE). Connect to a hub: emulation CreateCANHub "canHub",
+// connector Connect sysbus.twai0 canHub
+twai0: CAN.ESP32C6_Twai @ sysbus 0x6000B000
+    IRQ -> interrupt_matrix@46
+// I2S0 (soc/i2s_reg.h), GDMA peripheral 3, clocks in PCR; IRQ source 41 (ETS_I2S1_INTR_SOURCE)
+i2s: Sound.ESP32C6_I2s @ sysbus 0x6000C000
+    dma: gdma
+    gpio: gpio
+    IRQ -> interrupt_matrix@41
+twai1: CAN.ESP32C6_Twai @ sysbus 0x6000D000
+    IRQ -> interrupt_matrix@47
+// PWDET_CONF (0x600A_0810): ADC analog setting, stored without effect
+pwdet: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600A0800
+    size: 0x100
+// SAR ADC, ADC1 oneshot (soc/apb_saradc_reg.h), IRQ source 60 (ETS_APB_ADC_INTR_SOURCE)
+apb_saradc: Analog.ESP32C6_SarAdc @ sysbus 0x6000E000
+    IRQ -> interrupt_matrix@60
+// USB Serial/JTAG, CDC-ACM side with a simulated host; IRQ source 48 (ETS_USB_SERIAL_JTAG_INTR_SOURCE)
+usb_serial_jtag: UART.ESP32C6_UsbSerialJtag @ sysbus 0x6000F000
+    IRQ -> interrupt_matrix@48
+// Interrupt matrix: 77 sources -> 32 CPU lines (soc/interrupt_matrix_reg.h)
+interrupt_matrix: IRQControllers.ESP32C6_IntMatrix @ sysbus 0x60010000
+    [0-31] -> plic_mx@[0-31]
+atomic: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60011000  // DR_REG_ATOMIC_BASE
+    size: 0x1000
+// PCNT: inputs through the GPIO matrix, IRQ source 62 (ETS_PCNT_INTR_SOURCE)
+pcnt: Timers.ESP32C6_Pcnt @ sysbus 0x60012000
+    gpio: gpio
+    IRQ -> interrupt_matrix@62
+soc_etm: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60013000  // DR_REG_SOC_ETM_BASE
+    size: 0x1000
+// MCPWM0: IRQ source 61 (ETS_MCPWM0_INTR_SOURCE), clock from PCR_PWM_CLK_CONF
+mcpwm: Timers.ESP32C6_Mcpwm @ sysbus 0x60014000
+    IRQ -> interrupt_matrix@61
+// Parallel IO (soc/parl_io_reg.h), GDMA peripheral 9, clocks in PCR; IRQ source 63 (ETS_PARL_IO_INTR_SOURCE)
+parl_io: Miscellaneous.ESP32C6_ParlIo @ sysbus 0x60015000
+    dma: gdma
+    gpio: gpio
+    IRQ -> interrupt_matrix@63
+hinf: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60016000  // DR_REG_HINF_BASE
+    size: 0x1000
+slc: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60017000  // DR_REG_SLC_BASE
+    size: 0x1000
+slchost: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60018000  // DR_REG_SLCHOST_BASE
+    size: 0x1000
+pvt_monitor: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60019000  // DR_REG_PVT_MONITOR_BASE
+    size: 0x1000
+// General DMA (soc/gdma_reg.h): in channels -> IRQ sources 66..68, out channels -> 69..71
+gdma: DMA.ESP32C6_Gdma @ sysbus 0x60080000
+    [0-5] -> interrupt_matrix@[66-71]
+// GP-SPI2 master (soc/spi_reg.h), GDMA peripheral 0; IRQ source 72 (ETS_GSPI2_INTR_SOURCE). Slaves: "dev: SPI.X @ spi2 <cs>"
+spi2: Miscellaneous.ESP32C6_Spi @ sysbus 0x60081000
+    dma: gdma
+    IRQ -> interrupt_matrix@72
+// AES accelerator (soc/hwcrypto_reg.h), GDMA peripheral 6, IRQ source 73 (ETS_AES_INTR_SOURCE)
+aes: Miscellaneous.ESP32C6_Aes @ sysbus 0x60088000
+    dma: gdma
+    IRQ -> interrupt_matrix@73
+// SHA accelerator (soc/hwcrypto_reg.h), GDMA peripheral 7, IRQ source 74 (ETS_SHA_INTR_SOURCE)
+sha: Miscellaneous.ESP32C6_Sha @ sysbus 0x60089000
+    dma: gdma
+    IRQ -> interrupt_matrix@74
+rsa: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x6008A000  // DR_REG_RSA_BASE
+    size: 0x1000
+ecc_mult: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x6008B000  // DR_REG_ECC_MULT_BASE
+    size: 0x1000
+ds: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x6008C000  // DR_REG_DS_BASE
+    size: 0x1000
+hmac: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x6008D000  // DR_REG_HMAC_BASE
+    size: 0x1000
+io_mux: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60090000  // DR_REG_IO_MUX_BASE
+    size: 0x1000
+// GPIO, 31 pins (soc/gpio_reg.h), IRQ source 30 (ETS_GPIO_INTR_SOURCE). LEDs and buttons are added by the board file.
+gpio: GPIOPort.ESP32C6_GPIO @ sysbus 0x60091000
+    IRQ -> interrupt_matrix@30
+gpio_ext: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60091F00  // DR_REG_GPIO_EXT_BASE
+    size: 0x100
+mem_monitor: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60092000  // DR_REG_MEM_MONITOR_BASE
+    size: 0x1000
+pau: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60093000  // DR_REG_PAU_BASE
+    size: 0x1000
+hp_system: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60095000  // DR_REG_HP_SYSTEM_BASE
+    size: 0x1000
+pcr: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60096000  // DR_REG_PCR_BASE
+    size: 0x1000
+    init:
+        // Left by the bootloader: PCR_MSPI_CLK_CONF (0x1C) MSPI_FAST_HS_DIV_NUM = 5 -> 480 MHz PLL / 6 = 80 MHz flash
+        // (soc/pcr_reg.h, hal/spimem_flash_ll.h)
+        SetReset 0x1C 0x00000500
+        // PCR_SYSCLK_CONF (0x110), read-only fields: HS_DIV_NUM (15:8) = 2 (root clock / 3),
+        // CLK_XTAL_FREQ (30:24) = 40 MHz. ESP-IDF reads them back when it restores the CPU clock (light sleep).
+        Force 0x110 0x7F00FF00 0x28000200
+tee: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60098000  // DR_REG_TEE_BASE
+    size: 0x1000
+hp_apm: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60099000  // DR_REG_HP_APM_BASE
+    size: 0x800
+lp_apm0: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x60099800  // DR_REG_LP_APM0_BASE
+    size: 0x1000
+misc: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x6009F000  // DR_REG_MISC_BASE
+    size: 0x1000
+// Modem blocks, not in soc/reg_base.h (soc/esp32c6/include/modem/reg_base.h)
+modem_syscon: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600A9800  // DR_REG_MODEM_SYSCON_BASE
+    size: 0x400
+modem_lpcon: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600AF000  // DR_REG_MODEM_LPCON_BASE
+    size: 0x800
+i2c_ana_mst: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600AF800  // DR_REG_I2C_ANA_MST_BASE
+    size: 0x800
+    init:
+        // I2C_MST_ANA_CONF0 (0x18): BBPLL_CAL_DONE (bit 24) always set, the PLL locks at once (hal/regi2c_ctrl_ll.h)
+        Force 0x18 0x01000000 0x01000000
+        // I2C0/I2C1_CTRL (0x00/0x04): analog registers are not modeled; a read returns 0xFF in the data field
+        // (23:16), so every hardware calibration reports "done" at once (e.g. o-code calibration on power-on,
+        // esp_hw_support/port/esp32c6/ocode_init.c). BUSY (25) reads 0.
+        Force 0x00 0x02FF0000 0x00FF0000
+        Force 0x04 0x02FF0000 0x00FF0000
+// PMU: light / deep sleep of the HP system, LP timer wake-up (soc/pmu_reg.h)
+pmu: Miscellaneous.ESP32C6_Pmu @ sysbus 0x600B0000
+    lpTimer: lp_timer
+    clkrst: lp_clkrst
+// LP_CLKRST: reset cause of the HP core (soc/lp_clkrst_reg.h)
+lp_clkrst: Miscellaneous.ESP32C6_LpClkRst @ sysbus 0x600B0400
+// eFuse controller and array (soc/efuse_reg.h): MAC, chip revision, user blocks
+efuse: Miscellaneous.ESP32C6_EFuse @ sysbus 0x600B0800
+// LP_TIMER: 48-bit RTC counter on RC_SLOW (soc/lp_timer_reg.h)
+lp_timer: Timers.ESP32C6_LpTimer @ sysbus 0x600B0C00
+// LP_AON: retention registers and software reset (soc/lp_aon_reg.h)
+lp_aon: Miscellaneous.ESP32C6_LpAon @ sysbus 0x600B1000
+    clkrst: lp_clkrst
+lp_uart: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B1400  // DR_REG_LP_UART_BASE
+    size: 0x400
+lp_i2c: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B1800  // DR_REG_LP_I2C_BASE
+    size: 0x400
+// LP_WDT: RTC watchdog (soc/lp_wdt_reg.h), IRQ source 18 (ETS_LP_WDT_INTR_SOURCE)
+lp_wdt: Miscellaneous.ESP32C6_LpWdt @ sysbus 0x600B1C00
+    clkrst: lp_clkrst
+    IRQ -> interrupt_matrix@18
+lp_io: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B2000  // DR_REG_LP_IO_BASE
+    size: 0x400
+lp_i2c_ana_mst: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B2400  // DR_REG_LP_I2C_ANA_MST_BASE
+    size: 0x400
+// LP_PERI: LP clock/reset enables and the hardware RNG (soc/lpperi_reg.h)
+lpperi: Miscellaneous.ESP32C6_LpPeri @ sysbus 0x600B2800
+lp_analog_peri: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B2C00  // DR_REG_LP_ANALOG_PERI_BASE
+    size: 0x800
+lp_tee: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B3400  // DR_REG_LP_TEE_BASE
+    size: 0x400
+lp_apm: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B3800  // DR_REG_LP_APM_BASE
+    size: 0x400
+opt_debug: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600B3C00  // DR_REG_OPT_DEBUG_BASE
+    size: 0x1000
+trace: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600C0000  // DR_REG_TRACE_BASE
+    size: 0x1000
+assist_debug: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600C2000  // DR_REG_ASSIST_DEBUG_BASE
+    size: 0x1000
+// INTPRI: CPU software interrupts CPU_INTR_FROM_CPU_0..3 -> IRQ sources 22..25 (soc/intpri_reg.h)
+intpri: IRQControllers.ESP32C6_IntPri @ sysbus 0x600C5000
+    [0-3] -> interrupt_matrix@[22-25]
+extmem: Miscellaneous.ESP32C6_StubBlock @ sysbus 0x600C8000  // DR_REG_EXTMEM_BASE
+    size: 0x1000
+    init:
+        // The L1 cache is not emulated: every cache operation completes at once (soc/extmem_reg.h).
+        // FREEZE_DONE (bit 18) follows FREEZE_ENA (bit 16): the ROM waits for DONE = 1 after enabling and
+        // DONE = 0 after disabling (Cache_Freeze_ICache_Disable).
+        Mirror 0x02C 16 18  // L1_CACHE_FREEZE_CTRL
+        Force 0x088 0x00000004 0x00000004  // L1_CACHE_LOCK_CTRL: LOCK_DONE
+        Force 0x098 0x00000010 0x00000010  // L1_CACHE_SYNC_CTRL: SYNC_DONE
+        Force 0x0D8 0x00000002 0x00000002  // L1_CACHE_PRELOAD_CTRL: PRELOAD_DONE
+        Force 0x134 0x00000002 0x00000002  // L1_CACHE_AUTOLOAD_CTRL: AUTOLOAD_DONE
+
+// The blocks below have no registers on the real chip. They sit at unused addresses to be reachable from the monitor.
+
+// BLE: virtual controller at the HCI boundary plus a simulated central. The closed radio is not emulated.
+// Enabled by the application script (SetSymbol + Attach) when the firmware uses BLE.
+ble: Wireless.ESP32C6_BleController @ sysbus 0x4FF00000
+    cpu: cpu
+
+// Core features missing from the Renode RISC-V core: performance counter CSRs, panic store fault, function stubs
+cpu_ext: Miscellaneous.ESP32C6_CpuExtensions @ sysbus 0x4FF10000
+    cpu: cpu
+
+// Stands in for the ROM startup and the second-stage bootloader: RAM, MMU and CPU state, applied again on reset
+bootloader: Miscellaneous.ESP32C6_BootLoader @ sysbus 0x4FF20000
+    cpu: cpu
+    clkrst: lp_clkrst
+    plicMx: plic_mx
+    cpuExtensions: cpu_ext
+    ble: ble

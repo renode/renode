@@ -1,0 +1,10 @@
+# ESP-IDF example peripherals/pcnt/rotary_encoder (EC11 encoder, A = GPIO0, B = GPIO2, idle high): binaries: tests/platforms/ESP32-C6/esp32c6.resource
+# Turn it from the monitor: sysbus.gpio OnGPIO 0 false, sysbus.gpio OnGPIO 2 false, ... (quadrature)
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $rotary_encoder_flash
+sysbus.bootloader LoadApplication $rotary_encoder_flash 0x10000 9000
+sysbus LoadSymbolsFrom $rotary_encoder_elf
+sysbus.bootloader ApplyFirmwareHooks $rotary_encoder_elf
+sysbus.gpio SetIdleLevel 0 true
+sysbus.gpio SetIdleLevel 2 true
+showAnalyzer sysbus.uart0

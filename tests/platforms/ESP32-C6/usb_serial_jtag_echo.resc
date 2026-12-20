@@ -1,0 +1,8 @@
+# ESP-IDF example peripherals/usb_serial_jtag/usb_serial_jtag_echo: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $usb_serial_jtag_echo_flash
+sysbus.bootloader LoadApplication $usb_serial_jtag_echo_flash 0x10000 9000
+sysbus LoadSymbolsFrom $usb_serial_jtag_echo_elf
+sysbus.bootloader ApplyFirmwareHooks $usb_serial_jtag_echo_elf
+showAnalyzer sysbus.uart0
+showAnalyzer sysbus.usb_serial_jtag
