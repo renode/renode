@@ -3,11 +3,11 @@ if request.IsInit:
     register_stubs = {
         # SYSTICKCLKSEL1
         0x264: 0x3, 
-        # FRGCTRL[0] / FLEXFRG0CTRL
+        # FRGCTRL[0] (on LPC553x) / FLEXFRG0CTRL (on LPC5500, MCXW)
         0x320: 0xFF, 
-        # FROHFDIV / FROHFCLKDIV
+        # FROHFDIV (on LPC5500, MCXW) / FROHFCLKDIV (on LPC54000)
         0x388: 0x0,
-        # FRGCTRL / FRO1MCLKDIV
+        # FRGCTRL (on LPC54000) / FRO1MCLKDIV (on LPC5500)
         0x3A0: 0xFF, 
         # WDTOSCCTRL
         0x508: 0x0, 
