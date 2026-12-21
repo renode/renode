@@ -66,6 +66,7 @@
 - tests/platforms/Murax.robot
 - tests/unit-tests/monitor-tests.robot
 - tests/platforms/LiteX/Arty_LiteX_VexRiscv.robot
+- tests/platforms/Dabao.robot
 - tests/platforms/Fomu.robot
 - tests/platforms/verilated/UARTLite.robot
 - tests/platforms/verilated/MuraxAPB3.robot
