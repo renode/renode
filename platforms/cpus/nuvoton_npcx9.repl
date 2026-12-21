@@ -23,9 +23,8 @@ data_ram: Memory.MappedMemory @ {
     }
     size: 0x17800
 
-battery_backed_ram: Memory.MappedMemory @ sysbus 0x400AF000
-    // Size should be 0x40
-    size: 0x400
+battery_backed_ram: Memory.ArrayMemory @ sysbus 0x400AF000
+    size: 0x80
 
 internal_flash: Memory.MappedMemory @ sysbus 0x64000000
     size: 0x100000
