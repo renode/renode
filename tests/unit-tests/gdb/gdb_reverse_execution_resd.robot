@@ -1,5 +1,6 @@
 *** Settings ***
 Library                             ${CURDIR}/gdb_library.py
+Test Timeout                        5 minutes
 
 *** Variables ***
 ${PLATFORM}                         platforms/cpus/stm32f4.repl
