@@ -1,0 +1,261 @@
+// STM32F103x8: medium-density STM32F103 (C8, R8, T8, V8)
+// 64 KB flash at 0x08000000 (aliased at 0x0 for boot from flash), 20 KB SRAM, Cortex-M3 at 72 MHz.
+// Only peripherals that exist on medium-density parts are defined (no FSMC, UART4/5, TIM5-14 or DMA2).
+// GPIOF and GPIOG do not exist on these parts; they are defined because STM32F1AFIO needs 7 ports.
+// Not modelled: ADC, bxCAN, USB, RTC, BKP, PWR, WWDG.
+
+sram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x5000
+
+flash: Memory.MappedMemory @ {
+        sysbus 0x00000000;
+        sysbus 0x08000000
+    }
+    size: 0x10000
+
+usart1: UART.STM32_UART @ sysbus <0x40013800, +0x100>
+    -> nvic@37
+    DMARequest -> dma1@4 | dma1@5
+
+usart2: UART.STM32_UART @ sysbus <0x40004400, +0x100>
+    -> nvic@38
+    DMARequest -> dma1@6 | dma1@7
+
+usart3: UART.STM32_UART @ sysbus <0x40004800, +0x100>
+    -> nvic@39
+    DMARequest -> dma1@2 | dma1@3
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    priorityMask: 0xF0
+    systickFrequency: 72000000
+    IRQ -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m3"
+    nvic: nvic
+
+i2c1: I2C.STM32F1_I2C @ sysbus 0x40005400
+    EventInterrupt -> nvic@31
+    ErrorInterrupt -> nvic@32
+    TxDMARequest -> dma1@6
+    RxDMARequest -> dma1@7
+
+i2c2: I2C.STM32F1_I2C @ sysbus 0x40005800
+    EventInterrupt -> nvic@33
+    ErrorInterrupt -> nvic@34
+    TxDMARequest -> dma1@4
+    RxDMARequest -> dma1@5
+
+exti: IRQControllers.STM32F4_EXTI @ sysbus 0x40010400
+    numberOfOutputLines: 19
+    [0-4] -> nvic@[6-10]
+    [5-9] -> nvicInput23@[0-4]
+    [10-15] -> nvicInput40@[0-5]
+
+nvicInput23: Miscellaneous.CombinedInput @ none
+    numberOfInputs: 5
+    -> nvic@23
+
+nvicInput40: Miscellaneous.CombinedInput @ none
+    numberOfInputs: 6
+    -> nvic@40
+
+gpioPortA: GPIOPort.STM32F1GPIOPort @ sysbus <0x40010800, +0x400>
+    invertedAFPins: [[7, 1]]
+
+gpioPortB: GPIOPort.STM32F1GPIOPort @ sysbus <0x40010C00, +0x400>
+    invertedAFPins: [[13, 1], [14, 1], [15, 1], [0, 1], [1, 1]]
+
+gpioPortC: GPIOPort.STM32F1GPIOPort @ sysbus <0x40011000, +0x400>
+
+gpioPortD: GPIOPort.STM32F1GPIOPort @ sysbus <0x40011400, +0x400>
+
+gpioPortE: GPIOPort.STM32F1GPIOPort @ sysbus <0x40011800, +0x400>
+    invertedAFPins: [[8, 1], [10, 1], [12, 1]]
+
+gpioPortF: GPIOPort.STM32F1GPIOPort @ sysbus <0x40011C00, +0x400>
+
+gpioPortG: GPIOPort.STM32F1GPIOPort @ sysbus <0x40012000, +0x400>
+
+timer1: Timers.STM32_Timer @ sysbus 0x40012c00
+    BreakInterrupt -> nvic@24
+    UpdateInterrupt -> nvic@25 | dma1@5
+    TriggerInterrupt -> nvic@26 | dma1@4
+    CommutationInterrupt -> nvic@26 | dma1@4
+    CaptureCompareInterrupt -> nvic@27 | dma1@2
+    frequency: 72000000
+    initialLimit: 0xFFFF
+
+timer2: Timers.STM32_Timer @ sysbus 0x40000000
+    IRQ -> nvic@28
+    UpdateInterrupt -> dma1@2
+    frequency: 72000000
+    initialLimit: 0xFFFF
+
+timer3: Timers.STM32_Timer @ sysbus 0x40000400
+    IRQ -> nvic@29
+    UpdateInterrupt -> dma1@3
+    TriggerInterrupt -> dma1@6
+    frequency: 72000000
+    initialLimit: 0xFFFF
+
+timer4: Timers.STM32_Timer @ sysbus 0x40000800
+    IRQ -> nvic@30
+    UpdateInterrupt -> dma1@7
+    [0-2] -> dma1@[1, 4, 5]
+    frequency: 72000000
+    initialLimit: 0xFFFF
+
+dma1: DMA.STM32G0DMA @ sysbus 0x40020000
+    numberOfChannels: 7
+    [0-6] -> nvic@[11-17]
+
+afio: GPIOPort.STM32F1AFIO @ sysbus 0x40010000
+    gpioPorts: [gpioPortA, gpioPortB, gpioPortC, gpioPortD, gpioPortE, gpioPortF, gpioPortG]
+    [0-15] -> exti@[0-15]
+
+// Alternate function connections
+// The syntax is:
+//     gpioPort#pinNumber@timerNumber
+// Meaning `1 -> gpioPortA#2@5` connects output 1 to pin 2 of GPIO port A and it receives its signal from timer 5
+timer1:
+    0 -> gpioPortA#08@01 | gpioPortE#09@01 | gpioPortB#13@01 | gpioPortA#07@01 | gpioPortE#08@01 | dma1@2
+    1 -> gpioPortA#09@01 | gpioPortE#11@01 | gpioPortB#14@01 | gpioPortB#00@01 | gpioPortE#10@01
+    2 -> gpioPortA#10@01 | gpioPortE#13@01 | gpioPortB#15@01 | gpioPortB#01@01 | gpioPortE#12@01 | dma1@6
+    3 -> gpioPortA#11@01 | gpioPortE#14@01 | dma1@4
+
+timer2:
+    0 -> gpioPortA#00@02 | gpioPortA#15@02 | dma1@5
+    1 -> gpioPortA#01@02 | gpioPortB#03@02 | dma1@7
+    2 -> gpioPortA#02@02 | gpioPortB#10@02 | dma1@1
+    3 -> gpioPortA#03@02 | gpioPortB#11@02 | dma1@7
+
+timer3:
+    0 -> gpioPortA#06@03 | gpioPortB#04@03 | gpioPortC#06@03 | dma1@6
+    1 -> gpioPortA#07@03 | gpioPortB#05@03 | gpioPortC#07@03
+    2 -> gpioPortB#00@03 | gpioPortC#08@03 | dma1@2
+    3 -> gpioPortB#01@03 | gpioPortC#09@03 | dma1@3
+
+timer4:
+    0 -> gpioPortB#06@04 | gpioPortD#12@04
+    1 -> gpioPortB#07@04 | gpioPortD#13@04
+    2 -> gpioPortB#08@04 | gpioPortD#14@04
+    3 -> gpioPortB#09@04 | gpioPortD#15@04
+
+gpioPortA:
+    0 -> timer2@00
+    1 -> timer2@01
+    2 -> timer2@02
+    3 -> timer2@03
+    6 -> timer3@00
+    7 -> timer1@00 | timer3@01
+    8 -> timer1@00
+    9 -> timer1@01
+    10 -> timer1@02
+    11 -> timer1@03
+    15 -> timer2@00
+
+gpioPortB:
+    0 -> timer1@01 | timer3@02
+    1 -> timer1@02 | timer3@03
+    3 -> timer2@01
+    4 -> timer3@00
+    5 -> timer3@01
+    6 -> timer4@00
+    7 -> timer4@01
+    8 -> timer4@02
+    9 -> timer4@03
+    10 -> timer2@02
+    11 -> timer2@03
+    13 -> timer1@00
+    14 -> timer1@01
+    15 -> timer1@02
+
+gpioPortC:
+    6 -> timer3@00
+    7 -> timer3@01
+    8 -> timer3@02
+    9 -> timer3@03
+
+gpioPortD:
+    12 -> timer4@00
+    13 -> timer4@01
+    14 -> timer4@02
+    15 -> timer4@03
+
+gpioPortE:
+    8 -> timer1@00
+    9 -> timer1@00
+    10 -> timer1@01
+    11 -> timer1@01
+    12 -> timer1@02
+    13 -> timer1@02
+    14 -> timer1@03
+
+// There is no STM32F1 RCC model in Renode. This one only keeps the registers and makes
+// the ready/status bits follow their enable bits (HSI, HSE, PLL, LSE, LSI and SWS),
+// so the HAL clock configuration (e.g. HSE 8 MHz + PLL x9) does not time out.
+// Clock frequencies are not derived from it: SysTick and the timers use fixed 72 MHz.
+rcc: Python.PythonPeripheral @ sysbus 0x40021000
+    size: 0x400
+    initable: true
+    script: '''
+if request.IsInit:
+    regs = {0x00: 0x00000083, 0x24: 0x0C000000}
+elif request.IsWrite:
+    regs[request.Offset] = request.Value
+elif request.IsRead:
+    value = regs.get(request.Offset, 0)
+    if request.Offset == 0x00:
+        # CR: HSIRDY, HSERDY and PLLRDY follow HSION, HSEON and PLLON
+        for enable, ready in ((0, 1), (16, 17), (24, 25)):
+            value = (value & ~(1 << ready)) | (((value >> enable) & 1) << ready)
+    elif request.Offset == 0x04:
+        # CFGR: SWS follows SW
+        value = (value & ~0xC) | ((value & 0x3) << 2)
+    elif request.Offset in (0x20, 0x24):
+        # BDCR: LSERDY follows LSEON, CSR: LSIRDY follows LSION
+        value = (value & ~0x2) | ((value & 0x1) << 1)
+    request.Value = value
+'''
+
+// Flash interface: registers only (FLASH_ACR latency is read back by the HAL)
+flashController: Python.PythonPeripheral @ sysbus 0x40022000
+    size: 0x400
+    initable: true
+    script: '''
+if request.IsInit:
+    regs = {0x00: 0x00000030}
+elif request.IsWrite:
+    regs[request.Offset] = request.Value
+elif request.IsRead:
+    request.Value = regs.get(request.Offset, 0)
+'''
+
+spi1: SPI.STM32SPI @ sysbus 0x40013000
+    series: STM32Series.F1
+    IRQ -> nvic@35
+
+spi2: SPI.STM32SPI @ sysbus 0x40003800
+    series: STM32Series.F1
+    IRQ -> nvic@36
+
+// LSI is 40 kHz on the STM32F1
+iwdg: Timers.STM32_IndependentWatchdog @ sysbus 0x40003000
+    frequency: 40000
+    windowOption: false
+    defaultPrescaler: 0x4
+
+// The F1 CRC unit (fixed polynomial 0x04C11DB7) is the same as on the F4
+crc: CRC.STM32_CRC @ sysbus 0x40023000
+    series: STM32Series.F4
+
+bitbandPeripherals: Miscellaneous.BitBanding @ sysbus <0x42000000, +0x2000000>
+    peripheralBase: 0x40000000
+
+bitbandSram: Miscellaneous.BitBanding @ sysbus <0x22000000, +0x200000>
+    peripheralBase: 0x20000000
+
+sysbus:
+    init:
+        ApplySVD @https://dl.antmicro.com/projects/renode/svd/STM32F103.svd.gz
