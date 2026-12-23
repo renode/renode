@@ -87,10 +87,10 @@ image_type: Memory.ArrayMemory @ sysbus 0x4000C009
     size: 0x1
 
 twd: Timers.NPCX_TWD @ sysbus 0x400D8000
-    -> nvic@31
+    -> miwu0@27
 
 mtc: Timers.NPCX_MTC @ sysbus 0x400B7000
-    -> nvic@5
+    -> miwu0@47
 
 mdma1: DMA.NPCX_MDMA @ sysbus 0x40011100
     sourceAddress: 0x400E0002
@@ -187,6 +187,15 @@ smbus6: I2C.NPCX_SMBus @ sysbus 0x40018000
 smbus7: I2C.NPCX_SMBus @ sysbus 0x40019000
     IRQ -> nvic@8
 
+miwu0: IRQControllers.NPCX_MIWU @ sysbus 0x400BB000
+    IRQs[0-7] -> nvic@[7, 31, 15, 5, 11, 35, 42, 46]
+
+miwu1: IRQControllers.NPCX_MIWU @ sysbus 0x400BD000
+    IRQs[0-7] -> nvic@[47-54]
+
+miwu2: IRQControllers.NPCX_MIWU @ sysbus 0x400BF000
+    IRQs[0-3, 5-6] -> nvic@[60-63, 59, 55]
+
 // DEV_CTL4 register from the System Configuration peripheral
 // Its `Write-Protect Internal Flash` bit is used to force
 // write protection of the internal flash
@@ -249,9 +258,6 @@ sysbus:
         Tag <0x400C3100 0x2>   "SWRST_TRG" 0xFFFF
         Tag <0x400F8000 0x400> "FLM"
         Tag <0x40011000 0x100> "GDMA"
-        Tag <0x400BB000 0x100> "MIWU0"
-        Tag <0x400BD000 0x100> "MIWU1"
-        Tag <0x400BF000 0x100> "MIWU2"
         Tag <0x400A3000 0x100> "Keyboard scan"
         Tag <0x400A5000 0x100> "System Glue Functions"
         Tag <0x400B1000 0x100> "PS/2"
