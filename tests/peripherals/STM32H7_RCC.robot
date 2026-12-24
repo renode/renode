@@ -86,3 +86,12 @@ Should Enable And Disable Peripheral
     Execute Command                 rcc WriteDoubleWord 0xF0 0x1
     ${is_enabled}=                  Execute Command  sysbus IsPeripheralEnabled timer1
     Should Be True                  ${is_enabled}
+
+Should Store USB Kernel Clock Source
+    Create Simple Machine
+    ${value}=                       Execute Command  rcc ReadDoubleWord 0x54
+    Should Be Equal As Integers     ${{ int($value.strip(), 0) & 0x300000 }}  0x0
+    # D2CCIP2R: USBSEL (bits 21:20) = PLL3Q
+    Execute Command                 rcc WriteDoubleWord 0x54 0x200000
+    ${value}=                       Execute Command  rcc ReadDoubleWord 0x54
+    Should Be Equal As Integers     ${{ int($value.strip(), 0) & 0x300000 }}  0x200000
