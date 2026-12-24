@@ -1,0 +1,8 @@
+# ESP-IDF example peripherals/rmt/led_strip: 24 WS2812 LEDs on RMT channel 0: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+machine LoadPlatformDescriptionFromString "strip: Miscellaneous.WS2812Strip @ rmt 0 { ledCount: 24 }"
+sysbus.spi1 LoadImage $led_strip_flash
+sysbus.bootloader LoadApplication $led_strip_flash 0x10000 9000
+sysbus LoadSymbolsFrom $led_strip_elf
+sysbus.bootloader ApplyFirmwareHooks $led_strip_elf
+showAnalyzer sysbus.uart0

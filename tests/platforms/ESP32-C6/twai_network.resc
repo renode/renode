@@ -1,0 +1,24 @@
+# ESP-IDF example peripherals/twai/twai_network: master, slave and listen-only nodes on one CAN hub (TWAI0)
+# binaries: tests/platforms/ESP32-C6/esp32c6.resource
+emulation CreateCANHub "canHub"
+$name="master"
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $twai_network_master_flash
+sysbus.bootloader LoadApplication $twai_network_master_flash 0x10000 9000
+sysbus LoadSymbolsFrom $twai_network_master_elf
+sysbus.bootloader ApplyFirmwareHooks $twai_network_master_elf
+connector Connect sysbus.twai0 canHub
+$name="slave"
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $twai_network_slave_flash
+sysbus.bootloader LoadApplication $twai_network_slave_flash 0x10000 9000
+sysbus LoadSymbolsFrom $twai_network_slave_elf
+sysbus.bootloader ApplyFirmwareHooks $twai_network_slave_elf
+connector Connect sysbus.twai0 canHub
+$name="listen_only"
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $twai_network_listen_only_flash
+sysbus.bootloader LoadApplication $twai_network_listen_only_flash 0x10000 9000
+sysbus LoadSymbolsFrom $twai_network_listen_only_elf
+sysbus.bootloader ApplyFirmwareHooks $twai_network_listen_only_elf
+connector Connect sysbus.twai0 canHub

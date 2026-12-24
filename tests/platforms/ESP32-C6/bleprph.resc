@@ -1,0 +1,7 @@
+# ESP-IDF example bluetooth/nimble/bleprph: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $bleprph_flash
+sysbus.bootloader LoadApplication $bleprph_flash 0x10000 9000
+sysbus LoadSymbolsFrom $bleprph_elf
+sysbus.bootloader ApplyFirmwareHooks $bleprph_elf
+showAnalyzer sysbus.uart0

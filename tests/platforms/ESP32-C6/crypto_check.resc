@@ -1,0 +1,7 @@
+# Crypto test firmware (SHA, AES): binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $crypto_check_flash
+sysbus.bootloader LoadApplication $crypto_check_flash 0x10000 9000
+sysbus LoadSymbolsFrom $crypto_check_elf
+sysbus.bootloader ApplyFirmwareHooks $crypto_check_elf
+showAnalyzer sysbus.uart0

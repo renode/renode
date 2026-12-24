@@ -1,0 +1,7 @@
+# PARL_IO test firmware, TX looped back to RX on GPIO 0..7 (clock on GPIO 10): binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $parlio_check_flash
+sysbus.bootloader LoadApplication $parlio_check_flash 0x10000 9000
+sysbus LoadSymbolsFrom $parlio_check_elf
+sysbus.bootloader ApplyFirmwareHooks $parlio_check_elf
+showAnalyzer sysbus.uart0
