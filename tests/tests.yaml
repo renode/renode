@@ -298,6 +298,7 @@
 - tests/peripherals/STM32H7_RCC.robot
 - tests/unit-tests/hst-mmio.robot
 - tests/peripherals/STM32_UART.robot
+- tests/peripherals/STM32_Timer.robot
 - tests/peripherals/IIS2MDC.robot
 - tests/unit-tests/arm-cortex-m-exception-return.robot
 - tests/unit-tests/opcodes-execution-hooks.robot
