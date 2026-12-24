@@ -1,0 +1,21 @@
+:name: Dabao
+:description: This script runs Zephyr on the Dabao, the evaluation board of the Baochip bao1x.
+
+using sysbus
+$name?="Dabao"
+mach create $name
+
+machine LoadPlatformDescription @platforms/boards/dabao.repl
+
+# The cores of the BIO wait for quanta of tens of microseconds
+emulation SetGlobalQuantum "0.00001"
+
+showAnalyzer uart2
+
+$bin?=@https://dl.antmicro.com/projects/renode/dabao--zephyr-hello_world.elf-s_517236-f7654d5e10562a1baeefb9328ba7e87acd9dcd8c
+
+macro reset
+"""
+    sysbus LoadELF $bin false cpu
+"""
+runMacro $reset
