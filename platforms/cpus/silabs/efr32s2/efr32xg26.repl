@@ -41,6 +41,26 @@ eusart1: UART.SiLabs_EUSART_2 @ {
     RxFifoLevelGpioSignal -> gpioPort@0x1203
     TxFifoLevel -> ldma@0x0101
 
+eusart2: UART.SiLabs_EUSART_2 @ {
+        sysbus <0x40090000, +0x4000>; // EUSART2_S
+        sysbus <0x50090000, +0x4000>  // EUSART2_NS
+    }
+    clockFrequency: 39000000
+    ReceiveIRQ -> nvic@24
+    TransmitIRQ -> nvic@25
+    RxFifoLevel -> ldma@0x0130
+    TxFifoLevel -> ldma@0x0131
+
+eusart3: UART.SiLabs_EUSART_2 @ {
+        sysbus <0x40094000, +0x4000>; // EUSART3_S
+        sysbus <0x50094000, +0x4000>  // EUSART3_NS
+    }
+    clockFrequency: 39000000
+    ReceiveIRQ -> nvic@26
+    TransmitIRQ -> nvic@27
+    RxFifoLevel -> ldma@0x0140
+    TxFifoLevel -> ldma@0x0141
+
 lpwBufferController: Miscellaneous.SiLabs.SiLabs_BUFC_4 @ {
         sysbus <0xAA000000, +0x4000>; // BUFC_S
         sysbus <0xBA000000, +0x4000>  // BUFC_NS
@@ -412,8 +432,6 @@ sysbus:
         Tag <0x40084000, 0x40087FFF> "BURAM_S"
         Tag <0x40088000, 0x4008BFFF> "GPCRC_S"
         Tag <0x4008C000, 0x4008FFFF> "EUSART1_S"
-        Tag <0x40090000, 0x40093FFF> "EUSART2_S"
-        Tag <0x40094000, 0x40097FFF> "EUSART3_S"
         Tag <0x40098000, 0x4009BFFF> "DCDC_S"
         Tag <0x4009C000, 0x4009FFFF> "HOSTMAILBOX_S"
         Tag <0x400A0000, 0x400A3FFF> "USART0_S"
@@ -491,8 +509,6 @@ sysbus:
         Tag <0x50084000, 0x50087FFF> "BURAM_NS"
         Tag <0x50088000, 0x5008BFFF> "GPCRC_NS"
         Tag <0x5008C000, 0x5008FFFF> "EUSART1_NS"
-        Tag <0x50090000, 0x50093FFF> "EUSART2_NS"
-        Tag <0x50094000, 0x50097FFF> "EUSART3_NS"
         Tag <0x50098000, 0x5009BFFF> "DCDC_NS"
         Tag <0x5009C000, 0x5009FFFF> "HOSTMAILBOX_NS"
         Tag <0x500A0000, 0x500A3FFF> "USART0_NS"
