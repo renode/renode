@@ -323,6 +323,7 @@
 - tests/peripherals/SiLabs/PROTIMER.robot
 - tests/peripherals/SiLabs/RTCC_1.robot
 - tests/peripherals/SiLabs/SYMCRYPTO_1.robot
+- tests/peripherals/SiLabs/SYSRTC_1.robot
 - tests/peripherals/SiLabs/SYSRTC_2.robot
 - tests/peripherals/SiLabs/SecureElement.robot
 - tests/peripherals/SiLabs/TIMER.robot
