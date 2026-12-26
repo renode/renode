@@ -176,6 +176,7 @@ cpu: CPU.CortexM @ sysbus
     nvic: nvic
     cpuType: "cortex-m33"
     cpuId: 0
+    InitVectorTableOffset: 0x08000000
 
 seqcpu: CPU.CortexM @ sysbus
     nvic: seqnvic
