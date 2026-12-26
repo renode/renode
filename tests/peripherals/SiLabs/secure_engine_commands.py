@@ -51,6 +51,12 @@ SE_RESPONSE_ABORT = 0x00FF0000
 # nextDescriptorPtr value meaning "end of chain" (NullDescriptor in SiLabs_SecureElement.cs)
 SE_DMA_NULL_DESCRIPTOR = 1
 
+# DmaTransferOptions.Discard in SiLabs_SecureElement.cs
+SE_DMA_TRANSFER_OPTION_DISCARD = 0x4
+
+# Not covered by any peripheral in REPL_STRING
+SE_DMA_UNMAPPED_ADDRESS = 0x30000000
+
 # Command handle to be used in the command and checked in the response.
 SE_DEFAULT_COMMAND_HANDLE = 0xDEADBEEF
 
@@ -1342,6 +1348,29 @@ def push_aes_encrypt_decrypt_command(is_encrypt: bool, crypto_mode: int, context
     key_metadata = create_key_metadata(0, SE_KEY_TYPE_RAW, SE_KEY_MODE_UNPROTECTED, SE_KEY_RESTRICTION_UNLOCKED, len(key_bytes))
     push_command(command_id, command_options, (key_metadata, len(input_bytes)), input_root, output_root)
     return output_data_ptr
+
+def aes_ecb_discarded_output_descriptor_test():
+    """
+    Encrypt with an output chain that starts with a discarded descriptor pointing to unmapped
+    memory, as used for output data the caller does not want back.
+    """
+    key, plaintext, expected_ciphertext = AES_MB_ECB_ENCRYPT_VECTOR[0]
+    key_bytes = hex_to_byte_list(key)
+    input_bytes = hex_to_byte_list(plaintext)
+
+    reset_segment_index()
+    input_root, _ = pack_dma_descriptor(is_last=False, data_size=len(key_bytes), data=key_bytes)
+    pack_dma_descriptor(is_last=True, data_size=len(input_bytes), data=input_bytes)
+    output_root, _ = pack_dma_descriptor(is_last=False, data_size=len(input_bytes), transfer_options=SE_DMA_TRANSFER_OPTION_DISCARD)
+    # Point the discarded descriptor outside of any peripheral
+    test_lib.write_doublewords(output_root, [SE_DMA_UNMAPPED_ADDRESS])
+    _, ciphertext_data_ptr = pack_dma_descriptor(is_last=True, data_size=len(input_bytes))
+
+    command_options = (SE_AES_CRYPTO_MODE_ECB << 8) | SE_AES_ENCRYPT_DECRYPT_CONTEXT_MODE_WHOLE
+    key_metadata = create_key_metadata(0, SE_KEY_TYPE_RAW, SE_KEY_MODE_UNPROTECTED, SE_KEY_RESTRICTION_UNLOCKED, len(key_bytes))
+    push_command(SE_COMMAND_ID_AES_ENCRYPT, command_options, (key_metadata, len(input_bytes)), input_root, output_root)
+    read_response(assert_success_status=True)
+    assert_ciphertext_matches(ciphertext_data_ptr, expected_ciphertext)
 
 def push_aes_ccm_encrypt_command(key: str, nonce: str, aad: Optional[str], input_data: str, tag_size: int, auth_data: Optional[str] = None) -> Tuple[int, int]:
     """
