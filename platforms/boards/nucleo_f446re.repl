@@ -1,0 +1,18 @@
+using "../cpus/stm32f446re.repl"
+
+// STM32F4_RCC does not propagate clock changes. Use fixed HCLK and PCLK1
+// for an 84 MHz system clock with APB1 divided by two.
+nvic:
+    systickFrequency: 84000000
+
+usart2:
+    frequency: 42000000
+
+ld2: Miscellaneous.LED @ gpioPortA 5
+
+gpioPortA:
+    5 -> ld2@0
+
+b1: Miscellaneous.Button @ gpioPortC 13
+    invert: true
+    -> gpioPortC@13
