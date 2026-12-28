@@ -1220,6 +1220,13 @@ Should Not Pause Machine Upon Python Peripheral Access
     Should Not Contain              ${x}  SIGTRAP
     Should Contain                  ${x}  Breakpoint 1, 0x0800000a in ?? ()
 
+Should Stop GDB Server Without Client
+    [Timeout]                       30 seconds
+    Create Leon3
+    # Let the listener thread block waiting for a client.
+    Sleep                           0.5s
+    Execute Command                 machine StopGdbServer
+
 ## Regression tests for simple CPU clustering for GDB stub
 
 Clustering Should Fail On CPUs With Different Archs
