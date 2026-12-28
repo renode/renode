@@ -350,6 +350,7 @@
 - tests/platforms/em32f967.robot
 - tests/platforms/Kendryte_K210.robot
 - tests/platforms/nucleo_c5a3zg.robot
+- tests/peripherals/ESP32_RNG.robot
 
 - signal_handling:
   - tests/unit-tests/signal_handling.robot
