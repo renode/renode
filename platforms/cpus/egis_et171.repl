@@ -24,7 +24,7 @@ rom: Memory.MappedMemory @ sysbus 0x70000000
     size: 0x10000
 
 flash0: Memory.MappedMemory @ sysbus 0x80000000
-    size: 0x100000
+    size: 0x200000
 
 cpu0: CPU.RiscV32 @ sysbus
     cpuType: "rv32gc_xandes"
@@ -55,10 +55,7 @@ spi1: SPI.AndesATCSPI200 @ sysbus 0xf0f00000
     ->plic@18
 
 p25q16: SPI.Puya_P25Q @ spi0
-    underlyingMemory: p25q16_flash_mem
-
-p25q16_flash_mem: Memory.MappedMemory
-    size: 0x00800000
+    underlyingMemory: flash0
 
 rtc0: Timers.AndesATCRTC100 @ sysbus 0xf0600000
     IRQ -> plic@31
