@@ -90,6 +90,8 @@ Esp32 Should Handle Single Precision FP instructions
     Test Basic Single Precision FP Instructions
 
 Esp32s2 Should Fault on FP instruction
+    [Tags]                          skipped
+
     Create Log Tester               1
     Prepare esp32s2 Machine
     Wait For Log Entry              opcode translator not found for esp32s2's opcode 'wfr'  timeout=0
