@@ -1,0 +1,11 @@
+// Blue Pill: STM32F103C8T6 (LQFP48) board
+// 8 MHz HSE crystal on PD0/PD1, 32.768 kHz LSE crystal on PC14/PC15, user LED on PC13 (active low).
+// The board has no user button (only RESET).
+using "platforms/cpus/stm32f103x8.repl"
+
+// LED between 3V3 and PC13: pin low = LED on
+led: Miscellaneous.LED @ gpioPortC 13
+    invert: true
+
+gpioPortC:
+    13 -> led@0
