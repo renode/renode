@@ -1,4 +1,4 @@
-i2c0: I2C.EFR32_I2CController @ {
+i2c0: I2C.EFR32xG2_I2CController @ {
         sysbus <0x4B000000, +0x4000>; // I2C0_S
         sysbus <0x5B000000, +0x4000>  // I2C0_NS
     }
@@ -501,7 +501,7 @@ sysbus:
         Tag <0x500AC000, 0x500AFFFF> "SYSRTC0_NS"
         Tag <0x500B0000, 0x500B3FFF> "I2C1_NS"
         Tag <0x500B4000, 0x500B7FFF> "I2C2_NS"
-        Tag <0x500A8000, 0x500ABFFF> "I2C3_NS"
+        Tag <0x500B8000, 0x500BBFFF> "I2C3_NS"
         Tag <0x500BC000, 0x500BFFFF> "LCD_NS"
         Tag <0x500C0000, 0x500C3FFF> "LCDRF_NS"
         Tag <0x54000000, 0x540007FF> "RADIOAES_NS"
