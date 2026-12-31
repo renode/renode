@@ -284,10 +284,10 @@ deviceInformation: Miscellaneous.SiLabs.SiLabs_DeviceInformation @ sysbus 0x0FE0
     flashDevice: flash
     sramDevice: sram
 
-DCDC_IF: Python.PythonPeripheral @ sysbus 0x50098028
-    size: 0x4
-    initable: true
-    script: "request.Value = 0xffffffff"
+dcdc: Miscellaneous.SiLabs.SiLabs_DCDC_2 @ {
+        sysbus <0x40098000, +0x4000>; // DCDC_S
+        sysbus <0x50098000, +0x4000>  // DCDC_NS
+    }
 
 flash: Memory.MappedMemory @ sysbus 0x08000000
     ResetByte: 0xFF
@@ -414,7 +414,6 @@ sysbus:
         Tag <0x4008C000, 0x4008FFFF> "EUSART1_S"
         Tag <0x40090000, 0x40093FFF> "EUSART2_S"
         Tag <0x40094000, 0x40097FFF> "EUSART3_S"
-        Tag <0x40098000, 0x4009BFFF> "DCDC_S"
         Tag <0x4009C000, 0x4009FFFF> "HOSTMAILBOX_S"
         Tag <0x400A0000, 0x400A3FFF> "USART0_S"
         Tag <0x400A4000, 0x400A7FFF> "USART1_S"
@@ -493,7 +492,6 @@ sysbus:
         Tag <0x5008C000, 0x5008FFFF> "EUSART1_NS"
         Tag <0x50090000, 0x50093FFF> "EUSART2_NS"
         Tag <0x50094000, 0x50097FFF> "EUSART3_NS"
-        Tag <0x50098000, 0x5009BFFF> "DCDC_NS"
         Tag <0x5009C000, 0x5009FFFF> "HOSTMAILBOX_NS"
         Tag <0x500A0000, 0x500A3FFF> "USART0_NS"
         Tag <0x500A4000, 0x500A7FFF> "USART1_NS"
