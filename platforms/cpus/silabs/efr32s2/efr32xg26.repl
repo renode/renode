@@ -289,6 +289,12 @@ DCDC_IF: Python.PythonPeripheral @ sysbus 0x50098028
     initable: true
     script: "request.Value = 0xffffffff"
 
+buram: Memory.ArrayMemory @ {
+        sysbus 0x40084000; // BURAM_S
+        sysbus 0x50084000  // BURAM_NS
+    }
+    size: 0x80
+
 flash: Memory.MappedMemory @ sysbus 0x08000000
     ResetByte: 0xFF
 
@@ -409,7 +415,6 @@ sysbus:
         Tag <0x40078000, 0x4007BFFF> "DMEM1_S"
         Tag <0x4007C000, 0x4007FFFF> "SYSCFG_S_CFGNS"
         Tag <0x40080000, 0x40083FFF> "SYSCFG_S"
-        Tag <0x40084000, 0x40087FFF> "BURAM_S"
         Tag <0x40088000, 0x4008BFFF> "GPCRC_S"
         Tag <0x4008C000, 0x4008FFFF> "EUSART1_S"
         Tag <0x40090000, 0x40093FFF> "EUSART2_S"
@@ -488,7 +493,6 @@ sysbus:
         Tag <0x50078000, 0x5007BFFF> "DMEM1_NS"
         Tag <0x5007C000, 0x5007FFFF> "SYSCFG_NS_CFGNS"
         Tag <0x50080000, 0x50083FFF> "SYSCFG_NS"
-        Tag <0x50084000, 0x50087FFF> "BURAM_NS"
         Tag <0x50088000, 0x5008BFFF> "GPCRC_NS"
         Tag <0x5008C000, 0x5008FFFF> "EUSART1_NS"
         Tag <0x50090000, 0x50093FFF> "EUSART2_NS"
