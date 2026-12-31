@@ -1,0 +1,7 @@
+# ESP-IDF example peripherals/ledc/ledc_fade: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $ledc_fade_flash
+sysbus.bootloader LoadApplication $ledc_fade_flash 0x10000 9000
+sysbus LoadSymbolsFrom $ledc_fade_elf
+sysbus.bootloader ApplyFirmwareHooks $ledc_fade_elf
+showAnalyzer sysbus.uart0

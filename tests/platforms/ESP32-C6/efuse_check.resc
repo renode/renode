@@ -1,0 +1,7 @@
+# eFuse test firmware: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $efuse_check_flash
+sysbus.bootloader LoadApplication $efuse_check_flash 0x10000 9000
+sysbus LoadSymbolsFrom $efuse_check_elf
+sysbus.bootloader ApplyFirmwareHooks $efuse_check_elf
+showAnalyzer sysbus.uart0

@@ -1,0 +1,32 @@
+:name: ESP32-C6
+:description: Espressif ESP32-C6 (RISC-V) running the ESP-IDF hello_world example
+
+$rom?=@https://dl.antmicro.com/projects/renode/esp32c6--esp32c6_rev0_rom.elf-s_489768-40e5d600d51497b00e857b2646dfafb486bc0e65
+$hello_world_flash?=@https://dl.antmicro.com/projects/renode/esp32c6--idf-hello_world-flash.bin-s_221184-c1cbd70be748407e9791a60ba64fa027a983756a
+$hello_world_elf?=@https://dl.antmicro.com/projects/renode/esp32c6--idf-hello_world.elf-s_390156-445215efd08d9f7ef709399c527d9d54b61a3f6b
+
+# ESP32-C6 machine: platform, ROM. Included by the application scripts.
+# Set $platform first to use a board, e.g. $platform=@platforms/boards/esp32c6-devkitc-1.repl
+$platform?=@platforms/cpus/esp32c6.repl
+$name?="esp32c6"
+mach create $name
+machine LoadPlatformDescription $platform
+# Espressif ESP32-C6 ROM ($rom: esp32c6_rev0_rom.elf of espressif/esp-rom-elfs). The ROM memory is never written, so it is loaded once.
+# - The ELF has a stray segment at 0x4200_0000; the application overwrites it afterwards.
+# - 0x4004_FD40-0x4005_0000 of the real ROM is not in the ELF (zero-size segment): ets_rom_layout_p
+#   (0x4004_FFFC, esp32c6.rom.ld) is rebuilt to point to ets_rom_layout (0x4004_AD74).
+sysbus LoadELF $rom
+sysbus WriteDoubleWord 0x4004FFFC 0x4004AD74
+# What the ROM startup would set up in RAM, applied again on every reset by the bootloader model:
+# - initial content of the ROM .data sections, not in any ELF segment ($rom: esp32c6_rev0_rom.elf of espressif/esp-rom-elfs)
+sysbus.bootloader LoadRomData $rom
+# - ROM printf (esp_rom_printf / ets_printf -> _putc1) to the UART, as ets_install_uart_printf does:
+#   _putc1 (0x4087_FA8C) = ets_write_char_uart (0x4001_8EC2)
+sysbus.bootloader Write 0x4087FA8C 0x40018EC2
+sysbus LogAllPeripheralsAccess false
+sysbus.spi1 LoadImage $hello_world_flash
+sysbus.bootloader LoadApplication $hello_world_flash 0x10000 9000
+sysbus LoadSymbolsFrom $hello_world_elf
+sysbus.bootloader ApplyFirmwareHooks $hello_world_elf
+
+showAnalyzer sysbus.uart0

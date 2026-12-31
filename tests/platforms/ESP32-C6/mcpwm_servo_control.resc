@@ -1,0 +1,8 @@
+# ESP-IDF example peripherals/mcpwm/mcpwm_servo_control (50 Hz, 0.5..2.5 ms pulse): binaries: tests/platforms/ESP32-C6/esp32c6.resource
+# Pulse width: sysbus.mcpwm PulseWidth 0 0 (microseconds)
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $mcpwm_servo_control_flash
+sysbus.bootloader LoadApplication $mcpwm_servo_control_flash 0x10000 9000
+sysbus LoadSymbolsFrom $mcpwm_servo_control_elf
+sysbus.bootloader ApplyFirmwareHooks $mcpwm_servo_control_elf
+showAnalyzer sysbus.uart0

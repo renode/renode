@@ -1,0 +1,7 @@
+# Sleep test firmware: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $sleep_check_flash
+sysbus.bootloader LoadApplication $sleep_check_flash 0x10000 9000
+sysbus LoadSymbolsFrom $sleep_check_elf
+sysbus.bootloader ApplyFirmwareHooks $sleep_check_elf
+showAnalyzer sysbus.uart0

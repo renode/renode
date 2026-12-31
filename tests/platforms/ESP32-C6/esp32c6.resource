@@ -1,0 +1,65 @@
+*** Variables ***
+${URI}             @https://dl.antmicro.com/projects/renode
+
+*** Keywords ***
+Set ESP32C6 Binaries
+    [Documentation]    Firmwares of the tests: flash image and ELF of each ESP-IDF application, ROM.
+    Execute Command    $rom=${URI}/esp32c6--esp32c6_rev0_rom.elf-s_489768-40e5d600d51497b00e857b2646dfafb486bc0e65
+    Execute Command    $bleprph_flash=${URI}/esp32c6--idf-bleprph-flash.bin-s_716800-88833f3f61d3e3de668b80e85df8b4aaa1eee4f4
+    Execute Command    $bleprph_elf=${URI}/esp32c6--idf-bleprph.elf-s_1491224-14276edbb27374b9934a72316a94b2d8e6c8c512
+    Execute Command    $blink_strip_flash=${URI}/esp32c6--idf-blink_strip-flash.bin-s_245760-fd7a62300b5e18cef56bcf2a65c8d8b17d5a05b5
+    Execute Command    $blink_strip_elf=${URI}/esp32c6--idf-blink_strip.elf-s_422840-c3c931eba673ae1020b4b44821359cdb9127fe85
+    Execute Command    $hello_world_flash=${URI}/esp32c6--idf-hello_world-flash.bin-s_221184-c1cbd70be748407e9791a60ba64fa027a983756a
+    Execute Command    $hello_world_elf=${URI}/esp32c6--idf-hello_world.elf-s_390156-445215efd08d9f7ef709399c527d9d54b61a3f6b
+    Execute Command    $i2s_std_flash=${URI}/esp32c6--idf-i2s_std-flash.bin-s_221184-4e613dcd4466c8fc9ae7d01ba0941bb5cb99963e
+    Execute Command    $i2s_std_elf=${URI}/esp32c6--idf-i2s_std.elf-s_383616-d68653aaf9af032f3a5f3d6bea2ef98953ca01b8
+    Execute Command    $led_strip_flash=${URI}/esp32c6--idf-led_strip-flash.bin-s_241664-bfcbb6be89d3da9179ea3ca673d5a7d02c488da1
+    Execute Command    $led_strip_elf=${URI}/esp32c6--idf-led_strip.elf-s_416960-60f84c89d2aafa3046ac1266aa44f7fd8a376069
+    Execute Command    $ledc_basic_flash=${URI}/esp32c6--idf-ledc_basic-flash.bin-s_229376-7f6202f3db82cea6e449a9f86edb00ea039875d7
+    Execute Command    $ledc_basic_elf=${URI}/esp32c6--idf-ledc_basic.elf-s_403100-49614d730dbba8c8e86fba1186b8b3ebf651385a
+    Execute Command    $ledc_fade_flash=${URI}/esp32c6--idf-ledc_fade-flash.bin-s_237568-cacee990145eea3d4c1b989a0ec71ee54236bcb2
+    Execute Command    $ledc_fade_elf=${URI}/esp32c6--idf-ledc_fade.elf-s_410416-8db9c879931b67e5302417d45e39e3943a4d3f7b
+    Execute Command    $mcpwm_servo_control_flash=${URI}/esp32c6--idf-mcpwm_servo_control-flash.bin-s_237568-425a7516ea2c16e5fe05cc6b2a81f05ba5af8ed2
+    Execute Command    $mcpwm_servo_control_elf=${URI}/esp32c6--idf-mcpwm_servo_control.elf-s_412480-acbd814c71e56034cde8e30563048dab1a4615c0
+    Execute Command    $rotary_encoder_flash=${URI}/esp32c6--idf-rotary_encoder-flash.bin-s_233472-4cdcb81b4e84068eb27bca2a7e946915a83800af
+    Execute Command    $rotary_encoder_elf=${URI}/esp32c6--idf-rotary_encoder.elf-s_409356-a4e6bd24e96f63bf0e6576ace4e7d209b1ef9ab4
+    Execute Command    $temp_sensor_flash=${URI}/esp32c6--idf-temp_sensor-flash.bin-s_225280-73a5a70c86c84feb396376a66d8b148669dbdb83
+    Execute Command    $temp_sensor_elf=${URI}/esp32c6--idf-temp_sensor.elf-s_398356-8657a336d638373d7635c3ab1eb9cd2c94cb918c
+    Execute Command    $twai_network_listen_only_flash=${URI}/esp32c6--idf-twai_network_listen_only-flash.bin-s_233472-f2bb576bfd98f2c793a4870513bc16cb6764a4d2
+    Execute Command    $twai_network_listen_only_elf=${URI}/esp32c6--idf-twai_network_listen_only.elf-s_404588-90b5c8216bf5a1cda020706445d30278c7921eea
+    Execute Command    $twai_network_master_flash=${URI}/esp32c6--idf-twai_network_master-flash.bin-s_233472-06d42cc31fc02ff039fd02c1cb7a74fd01876297
+    Execute Command    $twai_network_master_elf=${URI}/esp32c6--idf-twai_network_master.elf-s_409264-6ef8d518d0790a6858db1d7c649abf584af25d1e
+    Execute Command    $twai_network_slave_flash=${URI}/esp32c6--idf-twai_network_slave-flash.bin-s_233472-ad272dc0df88e0c3413390b7617b8ece355360b9
+    Execute Command    $twai_network_slave_elf=${URI}/esp32c6--idf-twai_network_slave.elf-s_409376-6c79f03849ee3c1cbbc27a55f83abfe852acb71a
+    Execute Command    $twai_self_test_flash=${URI}/esp32c6--idf-twai_self_test-flash.bin-s_233472-6244683b25b33b83e979d036f95bf2eb98214d16
+    Execute Command    $twai_self_test_elf=${URI}/esp32c6--idf-twai_self_test.elf-s_409084-f7ef65c345952d0bb43c6d218471155fa760ea75
+    Execute Command    $uart_echo_flash=${URI}/esp32c6--idf-uart_echo-flash.bin-s_245760-92cd10268a8045abb935921b6d3856a620a03ff2
+    Execute Command    $uart_echo_elf=${URI}/esp32c6--idf-uart_echo.elf-s_421768-c6b9265436421fbd58333810fe9347bd47e7a51b
+    Execute Command    $usb_serial_jtag_echo_flash=${URI}/esp32c6--idf-usb_serial_jtag_echo-flash.bin-s_229376-864f924c0faf8f3b88c9db5e2eb7ca274e6a0967
+    Execute Command    $usb_serial_jtag_echo_elf=${URI}/esp32c6--idf-usb_serial_jtag_echo.elf-s_396896-3062ad5b80cfaba0c2adc8a210756f64c49e5213
+    Execute Command    $adc_check_flash=${URI}/esp32c6--idf-adc_check-flash.bin-s_233472-d225445d25d45d2a34bbeb3c72ccd20016a31846
+    Execute Command    $adc_check_elf=${URI}/esp32c6--idf-adc_check.elf-s_414428-890ab6832d41f252a3e5a9e38fdaaf06072f9a1c
+    Execute Command    $button_check_flash=${URI}/esp32c6--idf-button_check-flash.bin-s_225280-57c246dad56e70fc070a8ddc1e55207f880e2f79
+    Execute Command    $button_check_elf=${URI}/esp32c6--idf-button_check.elf-s_397264-13028ec2a8319c822d4234ac8ab367ced94c502a
+    Execute Command    $crypto_check_flash=${URI}/esp32c6--idf-crypto_check-flash.bin-s_237568-bcf4d557e457df4f9cf5e03296867efe9e1c880f
+    Execute Command    $crypto_check_elf=${URI}/esp32c6--idf-crypto_check.elf-s_411996-a2c1cd0714d02f1a9a82d678790c55692decba8b
+    Execute Command    $dma_check_flash=${URI}/esp32c6--idf-dma_check-flash.bin-s_233472-3818335a6b001d0f9dad1827b2cdc8945508ea15
+    Execute Command    $dma_check_elf=${URI}/esp32c6--idf-dma_check.elf-s_405472-62ab138428417558e545da98f6f228c0d567928b
+    Execute Command    $efuse_check_flash=${URI}/esp32c6--idf-efuse_check-flash.bin-s_229376-aab806d5319b968fdd9344f580b864b195811f5c
+    Execute Command    $efuse_check_elf=${URI}/esp32c6--idf-efuse_check.elf-s_399156-7ef7bad8d87570f192174eeccfa540bfb08cf96e
+    Execute Command    $irq_check_flash=${URI}/esp32c6--idf-irq_check-flash.bin-s_221184-6202f7535cf4c2123e67a4e3e28f7bf37fa01c97
+    Execute Command    $irq_check_elf=${URI}/esp32c6--idf-irq_check.elf-s_390224-ca60caff07c6a19ac320961358cdf2cd35c7b906
+    Execute Command    $nvs_check_flash=${URI}/esp32c6--idf-nvs_check-flash.bin-s_241664-2139f89a9100ae602c1bef283a150ff8578a0446
+    Execute Command    $nvs_check_elf=${URI}/esp32c6--idf-nvs_check.elf-s_431824-93714b86e6b130a8007d69cdf0a2b647cabd5ce1
+    Execute Command    $parlio_check_flash=${URI}/esp32c6--idf-parlio_check-flash.bin-s_258048-6e30e15a6975a19d1a33d01a65dbd53a6ad597eb
+    Execute Command    $parlio_check_elf=${URI}/esp32c6--idf-parlio_check.elf-s_437816-0fc596bc91434a794496b4afbe7eb61144e374ec
+    Execute Command    $reset_check_flash=${URI}/esp32c6--idf-reset_check-flash.bin-s_221184-4701a06cffa6ca67210fa07cebb494f75fd0db4c
+    Execute Command    $reset_check_elf=${URI}/esp32c6--idf-reset_check.elf-s_390128-60cf1ed7bc59519b54d8b7878ef5f91a814f51b0
+    Execute Command    $rng_check_flash=${URI}/esp32c6--idf-rng_check-flash.bin-s_221184-02c2a25d21555f8a30a5c461c5448e41ec101fb7
+    Execute Command    $rng_check_elf=${URI}/esp32c6--idf-rng_check.elf-s_390048-ac0a60c804e4d9ef11ab5b5d9fce5a418bfd9c47
+    Execute Command    $sleep_check_flash=${URI}/esp32c6--idf-sleep_check-flash.bin-s_233472-93f4ae771ac8116f1d55fc18e84afa6384e56832
+    Execute Command    $sleep_check_elf=${URI}/esp32c6--idf-sleep_check.elf-s_405812-8d9796b38f4f73d3a225135e24bab4638b85f77b
+    Execute Command    $spi_check_flash=${URI}/esp32c6--idf-spi_check-flash.bin-s_253952-41d4e5d28da9e1323a8363a8741b1de48f0a2236
+    Execute Command    $spi_check_elf=${URI}/esp32c6--idf-spi_check.elf-s_431796-71ab0c31b29df19d35ffbcbf9ed3869e41ba1695
+    Execute Command    $wdt_check_flash=${URI}/esp32c6--idf-wdt_check-flash.bin-s_221184-f7e8cb75b877fbca2a4037bfd215199ac4521b8c
+    Execute Command    $wdt_check_elf=${URI}/esp32c6--idf-wdt_check.elf-s_389884-93c0da5f8bd4450df3cd3332ceb11af2d2e7bd99

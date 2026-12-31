@@ -1,0 +1,7 @@
+# ESP-IDF example peripherals/twai/twai_self_test (TWAI0, no-ack mode with self reception): binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $twai_self_test_flash
+sysbus.bootloader LoadApplication $twai_self_test_flash 0x10000 9000
+sysbus LoadSymbolsFrom $twai_self_test_elf
+sysbus.bootloader ApplyFirmwareHooks $twai_self_test_elf
+showAnalyzer sysbus.uart0

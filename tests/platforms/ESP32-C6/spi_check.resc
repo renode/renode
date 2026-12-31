@@ -1,0 +1,9 @@
+# SPI master test firmware with a 16 MB Micron MT25Q flash on SPI2 CS0: binaries: tests/platforms/ESP32-C6/esp32c6.resource
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+machine LoadPlatformDescriptionFromString "ext_flash_mem: Memory.MappedMemory @ sysbus 0x70000000 { size: 0x1000000 }"
+machine LoadPlatformDescriptionFromString "ext_flash: SPI.Micron_MT25Q @ spi2 0 { underlyingMemory: ext_flash_mem }"
+sysbus.spi1 LoadImage $spi_check_flash
+sysbus.bootloader LoadApplication $spi_check_flash 0x10000 9000
+sysbus LoadSymbolsFrom $spi_check_elf
+sysbus.bootloader ApplyFirmwareHooks $spi_check_elf
+showAnalyzer sysbus.uart0

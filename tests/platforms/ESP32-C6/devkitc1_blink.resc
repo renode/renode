@@ -1,0 +1,8 @@
+# ESP32-C6-DevKitC-1 running the ESP-IDF blink example on its RGB LED (WS2812, RMT): binaries: tests/platforms/ESP32-C6/esp32c6.resource
+$platform=@platforms/boards/esp32c6-devkitc-1.repl
+include @tests/platforms/ESP32-C6/esp32c6_machine.resc
+sysbus.spi1 LoadImage $blink_strip_flash
+sysbus.bootloader LoadApplication $blink_strip_flash 0x10000 9000
+sysbus LoadSymbolsFrom $blink_strip_elf
+sysbus.bootloader ApplyFirmwareHooks $blink_strip_elf
+showAnalyzer sysbus.uart0
