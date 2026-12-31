@@ -12,6 +12,11 @@ Should Encrypt And Decrypt AES ECB
 Should Accept Both Unprotected Key DMA Layouts For AES
     Aes Unprotected Key Dma Layout Test
 
+Should Not Read Data Of Discarded Descriptors
+    Create Log Tester         0
+    Aes Ecb Discarded Output Descriptor Test
+    Should Not Be In Log      non existing peripheral
+
 Should Encrypt AES CBC
     Aes Cbc Encrypt Command Test
 
